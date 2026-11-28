@@ -223,7 +223,7 @@ export function without<T>(list: readonly T[], index: number): T[] {
   return list.filter((_, i) => i !== index)
 }
 
-/** The ids of the fields whose own value differs between two drafts of the same Recipe. */
+/** The ids of the fields whose own value differs between two drafts of the same Recipe; a unit change counts for its quantity field too, which carries "A unit needs a quantity.". */
 export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] {
   const edited: string[] = []
   if (before.title !== after.title) edited.push(fieldId.title)
@@ -232,14 +232,16 @@ export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] 
     const was = before.ingredients.find((candidate) => candidate.key === ingredient.key)
     if (was === undefined) continue
     if (was.name !== ingredient.name) edited.push(fieldId.ingredient(ingredient, 'name'))
-    if (was.quantity !== ingredient.quantity) edited.push(fieldId.ingredient(ingredient, 'quantity'))
+    if (was.quantity !== ingredient.quantity || was.unit !== ingredient.unit) edited.push(fieldId.ingredient(ingredient, 'quantity'))
   }
-  const steps = (list: readonly StepDraft[], idOf: (step: StepDraft) => string, was: readonly StepDraft[]) => {
-    for (const step of list) {
-      if (was.find((candidate) => candidate.key === step.key)?.text !== step.text) edited.push(idOf(step))
-    }
-  }
-  steps(after.prepSteps, fieldId.prepStep, before.prepSteps)
-  steps(after.steps, fieldId.step, before.steps)
+  pushEditedSteps(edited, before.prepSteps, after.prepSteps, fieldId.prepStep)
+  pushEditedSteps(edited, before.steps, after.steps, fieldId.step)
   return edited
+}
+
+/** Adds to `edited` the id of each step in `after` whose text differs from the step of the same key in `before`. */
+function pushEditedSteps(edited: string[], before: readonly StepDraft[], after: readonly StepDraft[], idOf: (step: StepDraft) => string): void {
+  for (const step of after) {
+    if (before.find((candidate) => candidate.key === step.key)?.text !== step.text) edited.push(idOf(step))
+  }
 }

@@ -93,4 +93,11 @@ describe('editedFields', () => {
     const after = { ...before, title: 'Soup', ingredients: [{ ...ingredient, quantity: '2', unit: 'g' as const }] }
     expect(editedFields(before, after)).toEqual([fieldId.title, fieldId.ingredient(ingredient, 'quantity')])
   })
+
+  it('counts a unit change as an edit of the quantity field, which carries the unit refusal', () => {
+    const ingredient = { ...emptyIngredient(), name: 'Salt', unit: 'g' as const }
+    const before = { ...emptyDraft(), ingredients: [ingredient] }
+    const after = { ...before, ingredients: [{ ...ingredient, unit: '' as const }] }
+    expect(editedFields(before, after)).toEqual([fieldId.ingredient(ingredient, 'quantity')])
+  })
 })
