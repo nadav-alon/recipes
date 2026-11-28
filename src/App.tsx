@@ -79,6 +79,7 @@ export function App({ recipeStore, itemsPort }: AppProps) {
             ingredientIndex={route.ingredientIndex}
             name={route.name}
             recipeStore={recipeStore}
+            itemsPort={itemsPort}
           />
         )
       case 'new-recipe': {
@@ -228,7 +229,8 @@ function RecipeNotFound() {
 /**
  * Where the Catalogue's add-Item hand-off returns to, for the Ingredient called `name` at `ingredientIndex`.
  * A returned `itemId` links that Ingredient to the Item and saves the Recipe, provided the line there is still
- * that Unlinked, non-Assumed Ingredient; without an id nothing changes and the user is told nothing was added. The `itemId` leaves the URL once it
+ * that Unlinked, non-Assumed Ingredient; without an id nothing changes and the user is told nothing was added. A linked Item is named in a snackbar
+ * from the watched Items, or called "the new Item" while they do not know it. The `itemId` leaves the URL once it
  * has been dealt with, so that reloading cannot link twice, but stays while a failed save could be retried by
  * reloading; whenever an Item was created but not linked, the user is told which one.
  */
@@ -237,13 +239,24 @@ function CatalogueReturnScreen({
   ingredientIndex,
   name,
   recipeStore,
+  itemsPort,
 }: {
   id: RecipeId
   ingredientIndex: number
   name: string
   recipeStore: RecipeStore
+  itemsPort: ItemsPort
 }) {
   const { entries, failed, retry } = useRecipeEntries(recipeStore)
+  const itemNames = useRef(new Map<string, string>())
+  useEffect(
+    () =>
+      itemsPort.watchItems(
+        (watched) => (itemNames.current = new Map(watched.map((i) => [i.id, i.name]))),
+        () => {}, // The name only words the snackbar, which has a fallback.
+      ),
+    [itemsPort],
+  )
   const [notice, setNotice] = useState<string | null>(null)
   const handled = useRef(false)
   const entry = entries?.find((e) => e.id === id)
@@ -273,6 +286,7 @@ function CatalogueReturnScreen({
       () => {
         clearItemId()
         navigateInPlace(recipeHref(id))
+        showSnackbar({ text: `${name} linked to ${itemNames.current.get(itemId) ?? 'the new Item'}` })
       },
       (error: Error) => setNotice(`The Catalogue added the Item ${itemId}, but it could not be linked: ${error.message}`),
     )

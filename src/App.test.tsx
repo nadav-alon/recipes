@@ -601,6 +601,19 @@ describe('App returning from the Catalogue', () => {
     expect(saved(s)[2]).toEqual({ name: 'Chive' })
   })
 
+  it.each([
+    ['names the Item when the watched Items know it', [{ id: core.itemId('chives'), name: 'Fresh chives', state: 'enough' as const, deleted: false }], 'Chive linked to Fresh chives'],
+    ['calls it the new Item when they do not', [], 'Chive linked to the new Item'],
+  ])('%s, in one snackbar on the Recipe view, gone on reload', async (_what, items, text) => {
+    history.replaceState(null, '', `${location.pathname}?itemId=chives`)
+    location.hash = catalogueReturnHref(r1, 2, 'Chive')
+    render(<App recipeStore={unlinked()} itemsPort={fakeItemsPort(items)} />)
+
+    await screen.findByRole('heading', { name: 'Omelette' })
+    expect(await screen.findAllByText(text)).toHaveLength(1)
+    expect(location.search).toBe('')
+  })
+
   it('says nothing was added, once, on the Recipe view when it returns without an Item id', async () => {
     location.hash = catalogueReturnHref(r1, 2, 'Chive')
     render(<App recipeStore={unlinked()} itemsPort={fakeItemsPort([])} />)
