@@ -89,12 +89,12 @@ function joinParts(parts: ReadonlyArray<string | number | null | undefined>, sep
   return parts.filter((part) => part !== undefined && part !== null && part !== '').join(separator)
 }
 
-/** Steps in order; the numbers come from a CSS counter (screens.css), so a row's text stays the step alone. */
+/** Steps in order; the numbers come from a CSS counter (screens.css), so a step's `<li>` holds the step alone. */
 function StepList({ steps }: { steps: readonly string[] }) {
   return (
     <ol class="step-list">
       {steps.map((step, index) => (
-        <ListRow key={index} headline={step} />
+        <li key={index}>{step}</li>
       ))}
     </ol>
   )

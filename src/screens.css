@@ -60,12 +60,24 @@ textarea {
   max-width: 100%;
 }
 
-/* Numbers the Steps and Prep Steps from a counter, so the order shows without adding text to a row. */
+/* Numbers the Steps and Prep Steps from a counter, so the order shows without adding text to a step.
+   Each step is a row: the number in its own column, top-aligned with the step's first line, the text keeping its line breaks. */
 .step-list {
   margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
+}
+
+.step-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--md-sys-spacing-2);
+  white-space: pre-line;
+}
+
+.step-list > li + li {
+  margin-top: var(--md-sys-spacing-3);
 }
 
 .step-list > li::before {

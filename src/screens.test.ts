@@ -103,6 +103,22 @@ describe('step textareas in the editor', () => {
   })
 })
 
+describe('step list in the recipe view', () => {
+  it('top-aligns each number with its first line and spaces items by the step gap, with no minimum height', () => {
+    const item = rule('\\.step-list > li')
+    expect(item).toMatch(/display:\s*flex/)
+    expect(item).toMatch(/align-items:\s*flex-start/)
+    expect(item).not.toMatch(/min-height/)
+    expect(rule('\\.step-list > li \\+ li')).toMatch(/margin-top:\s*var\(--md-sys-spacing-3\)/)
+  })
+})
+
+describe('step text in the recipe view', () => {
+  it('keeps the line breaks a step was saved with', () => {
+    expect(rule('\\.step-list > li')).toMatch(/white-space:\s*pre-line/)
+  })
+})
+
 describe('Catalogue hand-off in the editor', () => {
   it('is spaced from the field above and makes its button at least 48px tall', () => {
     expect(rule('\\.catalogue-hand-off')).toMatch(/margin-top:\s*var\(--md-sys-spacing-/)
