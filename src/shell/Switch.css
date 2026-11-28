@@ -1,4 +1,5 @@
 .switch {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--md-sys-spacing-2);
@@ -33,7 +34,7 @@
 .switch__handle {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-start: 6px;
+  inset-inline-start: 6px; /* M3 puts the 16px handle 8px from the track's outer edge; less the 2px border = 6px */
   inline-size: 16px;
   block-size: 16px;
   border-radius: 50%;
@@ -56,7 +57,7 @@
   transform: translate(-50%, -50%);
 }
 
-.switch:hover .switch__handle::before {
+.switch:not(:has(.switch__input:disabled)):hover .switch__handle::before {
   opacity: 0.08;
 }
 
@@ -65,8 +66,12 @@
   outline-offset: 2px;
 }
 
-.switch__input:focus-visible + .switch__track .switch__handle::before {
+.switch__input:focus-visible:not(:disabled) + .switch__track .switch__handle::before {
   opacity: 0.12;
+}
+
+.switch__input:checked + .switch__track .switch__handle::before {
+  color: var(--md-sys-color-primary);
 }
 
 .switch__input:checked + .switch__track {
@@ -77,7 +82,7 @@
 .switch__input:checked + .switch__track .switch__handle {
   inline-size: 24px;
   block-size: 24px;
-  inset-inline-start: 22px;
+  inset-inline-start: 22px; /* 24px handle 4px from the outer right: 52 - 4 - 24 = 24 from the outer left; less the 2px border = 22px */
   background: var(--md-sys-color-on-primary);
 }
 

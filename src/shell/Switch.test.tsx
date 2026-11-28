@@ -49,6 +49,7 @@ describe('Switch styles', () => {
 
   it('draws the on track and handle', () => {
     expect(rule('.switch__input:checked + .switch__track')).toMatch(/background:\s*var\(--md-sys-color-primary\)/)
+    expect(rule('.switch__input:checked + .switch__track')).toMatch(/border-color:\s*var\(--md-sys-color-primary\)/)
     expect(rule('.switch__input:checked + .switch__track .switch__handle')).toMatch(/background:\s*var\(--md-sys-color-on-primary\)/)
     expect(rule('.switch__input:checked + .switch__track .switch__handle')).toMatch(/inline-size:\s*24px/)
   })
