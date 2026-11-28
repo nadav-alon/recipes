@@ -146,6 +146,28 @@ describe('RecipeEditor refused saves', () => {
 })
 
 describe('RecipeEditor creating', () => {
+  it('saves a Recipe leaving out a blank Prep Step and a trailing blank Step, and reopens without them', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    const { unmount } = render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    fireEvent.input(field('Step 1 text'), { target: { value: 'Boil' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Prep Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(stored(store)[0].recipe.steps).toEqual(['Boil'])
+    expect(stored(store)[0].recipe.prepSteps).toEqual([])
+
+    unmount()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    expect(field('Step 1 text')).toHaveValue('Boil')
+    expect(screen.queryByLabelText('Step 2 text')).toBeNull()
+    expect(screen.queryByLabelText('Prep Step 1 text')).toBeNull()
+  })
+
   it('reports the new Recipe\'s id once the store has created it', async () => {
     const store = fakeRecipeStore()
     const onCreated = vi.fn()
@@ -831,16 +853,6 @@ describe('RecipeEditor validation in place', () => {
     expect(field('Ingredient 1 name')).not.toBeInvalid()
   })
 
-  it('marks and focuses an empty Step', () => {
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
-    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
-    save()
-
-    expect(field('Step 1 text')).toBeInvalid()
-    expect(field('Step 1 text')).toHaveFocus()
-  })
-
   it('focuses the first field with a problem, scrolling to it', () => {
     const scrolled = vi.fn()
     Element.prototype.scrollIntoView = scrolled
@@ -931,6 +943,17 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(modal()).not.toHaveAttribute('open')
     expect(back).not.toHaveBeenCalled()
     expect(field('Title')).toHaveValue('Waffles')
+  })
+
+  it('app bar Back after adding a blank Step to a saved Recipe still asks', () => {
+    routed()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    const store = fakeRecipeStore([pancakes()])
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    appBarBack()
+    expect(modal()).toHaveAttribute('open')
+    expect(back).not.toHaveBeenCalled()
   })
 
   /** Opens the editor on top of an earlier screen, as navigating to it would. */

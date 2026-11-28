@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { core } from 'data-platform'
 import { validatedRecipe, type Recipe } from '../recipes/recipe-store.ts'
-import { draftOf, editedFields, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, moved, recipeOf } from './recipe-form.ts'
+import { draftOf, editedFields, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, isClean, moved, recipeOf } from './recipe-form.ts'
 
 const stew: Recipe = {
   title: 'Stew',
@@ -46,16 +46,17 @@ describe('fieldProblems', () => {
 
   it('names the field of each problem, in the order the fields appear on the form', () => {
     const ingredient = { ...emptyIngredient(), quantity: '-2' }
-    const step = emptyStep('  ')
-    const prepStep = emptyStep('')
-    const draft = { ...emptyDraft(), title: 'Soup', servings: '1.5', ingredients: [ingredient], steps: [step], prepSteps: [prepStep] }
+    const draft = { ...emptyDraft(), title: 'Soup', servings: '1.5', ingredients: [ingredient] }
     expect(fieldProblems(draft)).toEqual([
       { message: 'Servings must be a whole number above zero.', field: fieldId.servings },
       { message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') },
       { message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
-      { message: 'Prep Step 1 is empty.', field: fieldId.prepStep(prepStep) },
-      { message: 'Step 1 is empty.', field: fieldId.step(step) },
     ])
+  })
+
+  it('reports nothing for a blank Prep Step or Step', () => {
+    const draft = { ...emptyDraft(), title: 'Soup', prepSteps: [emptyStep('')], steps: [emptyStep('  '), emptyStep('Boil')] }
+    expect(fieldProblems(draft)).toEqual([])
   })
 })
 
@@ -68,6 +69,18 @@ describe('recipeOf', () => {
     const recipe = recipeOf({ ...emptyDraft(), title: ' Soup ', ingredients: [{ ...emptyIngredient(), name: 'Salt' }] })
     expect(recipe).toEqual({ title: 'Soup', ingredients: [{ name: 'Salt' }], prepSteps: [], steps: [] })
     expect(() => validatedRecipe(recipe)).not.toThrow()
+  })
+
+  it('drops blank Prep Steps and Steps, keeping the others trimmed and in order', () => {
+    const draft = {
+      ...emptyDraft(),
+      title: 'Soup',
+      prepSteps: [emptyStep(' Chop '), emptyStep('  '), emptyStep('Peel')],
+      steps: [emptyStep('Boil'), emptyStep(''), emptyStep(' Serve '), emptyStep('\n')],
+    }
+    const recipe = recipeOf(draft)
+    expect(recipe.prepSteps).toEqual(['Chop', 'Peel'])
+    expect(recipe.steps).toEqual(['Boil', 'Serve'])
   })
 
   it('drops a cleared quantity, unit and prep note from an existing Ingredient', () => {
@@ -99,5 +112,14 @@ describe('editedFields', () => {
     const before = { ...emptyDraft(), ingredients: [ingredient] }
     const after = { ...before, ingredients: [{ ...ingredient, unit: '' as const }] }
     expect(editedFields(before, after)).toEqual([fieldId.ingredient(ingredient, 'quantity')])
+  })
+})
+
+describe('isClean', () => {
+  it('counts an added blank Step as an edit, though the saved Recipe leaves it out', () => {
+    const draft = draftOf(stew)
+    draft.steps.push(emptyStep())
+    expect(isClean(draft, stew)).toBe(false)
+    expect(isClean(draftOf(recipeOf(draft, stew)), stew)).toBe(true)
   })
 })
