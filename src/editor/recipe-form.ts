@@ -183,6 +183,11 @@ function ingredientOf(draft: IngredientDraft): Ingredient {
   }
 }
 
+/** The trimmed text of each step, in order, leaving out the blank ones. */
+function writtenSteps(steps: readonly StepDraft[]): string[] {
+  return steps.map((s) => s.text.trim()).filter((text) => text !== '')
+}
+
 /**
  * The Recipe a valid draft stands for. `base` is the stored Recipe it started from, if any, so fields
  * the form does not edit are kept.
@@ -196,8 +201,8 @@ export function recipeOf(draft: RecipeDraft, base?: Recipe): Recipe {
     ...kept,
     title: draft.title.trim(),
     ingredients: draft.ingredients.map(ingredientOf),
-    prepSteps: draft.prepSteps.map((s) => s.text.trim()),
-    steps: draft.steps.map((s) => s.text.trim()),
+    prepSteps: writtenSteps(draft.prepSteps),
+    steps: writtenSteps(draft.steps),
     ...optional('servings', servings === '' ? undefined : Number(servings)),
     ...optional('sourceUrl', sourceUrl === '' ? undefined : sourceUrl),
     ...optional('notes', notes === '' ? undefined : notes),

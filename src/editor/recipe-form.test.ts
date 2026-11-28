@@ -70,6 +70,18 @@ describe('recipeOf', () => {
     expect(() => validatedRecipe(recipe)).not.toThrow()
   })
 
+  it('drops blank Prep Steps and Steps, keeping the others trimmed and in order', () => {
+    const draft = {
+      ...emptyDraft(),
+      title: 'Soup',
+      prepSteps: [emptyStep(' Chop '), emptyStep('  '), emptyStep('Peel')],
+      steps: [emptyStep('Boil'), emptyStep(''), emptyStep(' Serve '), emptyStep('\n')],
+    }
+    const recipe = recipeOf(draft)
+    expect(recipe.prepSteps).toEqual(['Chop', 'Peel'])
+    expect(recipe.steps).toEqual(['Boil', 'Serve'])
+  })
+
   it('drops a cleared quantity, unit and prep note from an existing Ingredient', () => {
     const draft = draftOf(stew)
     Object.assign(draft.ingredients[0], { quantity: '', unit: '', prepNote: '' })
