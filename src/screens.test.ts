@@ -204,3 +204,28 @@ describe('Home row trailing slot', () => {
     expect(readFileSync('src/home/HomeScreen.tsx', 'utf8')).toMatch(/class="trailing-cluster"/)
   })
 })
+
+describe('Recipe view app bar title', () => {
+  const title = /\.shell-top-bar:has\(\+ \.recipe-view\) \.shell-top-bar__title\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+  const slots = /\.shell-top-bar:has\(\+ \.recipe-view\) \.shell-top-bar__navigation,\s*\.shell-top-bar:has\(\+ \.recipe-view\) \.shell-top-bar__actions\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+
+  it('clamps the title to two lines with an ellipsis', () => {
+    expect(title).toMatch(/-webkit-line-clamp:\s*2/)
+    expect(title).toMatch(/display:\s*-webkit-box/)
+    expect(title).toMatch(/-webkit-box-orient:\s*vertical/)
+    expect(title).toMatch(/overflow:\s*hidden/)
+  })
+
+  it('keeps spacing-2 above the first title line', () => {
+    expect(title).toMatch(/margin-block:\s*var\(--md-sys-spacing-2\)/)
+  })
+
+  it('keeps Back and Edit centred on the top 64dp row of a taller bar', () => {
+    expect(slots).toMatch(/align-self:\s*flex-start/)
+    expect(slots).toMatch(/min-height:\s*4rem/)
+  })
+
+  it('applies only to a bar followed by the Recipe view', () => {
+    expect(readFileSync('src/recipes/RecipeView.tsx', 'utf8')).toMatch(/<article class="screen recipe-view">/)
+  })
+})
