@@ -499,6 +499,15 @@ describe('App returning from the Catalogue', () => {
         recipe: { title: 'Omelette', ingredients: [{ name: 'Egg', itemId: core.itemId('egg') }, { name: 'Salt', assumed: true }, { name: 'Chive' }], prepSteps: [], steps: ['Whisk'] },
       },
     ])
+  // Reloading the URL the return left behind: a fresh page has no snackbar, and must not raise the same one again.
+  const expectNoSnackbarOnReload = async (unmount: () => void, store: ReturnType<typeof fakeRecipeStore>, text: string) => {
+    unmount()
+    resetSnackbar()
+    render(<App recipeStore={store} itemsPort={fakeItemsPort([])} />)
+    await screen.findAllByRole('heading')
+    await act(async () => {})
+    expect(screen.queryByText(text)).toBeNull()
+  }
   const saved = (s: ReturnType<typeof fakeRecipeStore>) => {
     let entries: readonly RecipeEntry[] = []
     s.watch((e) => (entries = e))()
@@ -594,11 +603,48 @@ describe('App returning from the Catalogue', () => {
     const s = unlinked()
     const update = vi.spyOn(s, 'update')
     location.hash = catalogueReturnHref(r1, 2, 'Chive')
-    render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
+    const { unmount } = render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
 
     await waitFor(() => expect(location.hash).toBe(recipeHref(r1)))
     expect(update).not.toHaveBeenCalled()
     expect(saved(s)[2]).toEqual({ name: 'Chive' })
+    await expectNoSnackbarOnReload(unmount, s, 'Nothing was added to the Catalogue.')
+  })
+
+  it.each([
+    ['names the Item when the watched Items know it', [{ id: core.itemId('chives'), name: 'Fresh chives', state: 'enough' as const, deleted: false }], 'Chive linked to Fresh chives'],
+    ['calls it the new Item when they do not', [], 'Chive linked to the new Item'],
+  ])('%s, in one snackbar on the Recipe view, gone on reload', async (_what, items, text) => {
+    history.replaceState(null, '', `${location.pathname}?itemId=chives`)
+    location.hash = catalogueReturnHref(r1, 2, 'Chive')
+    const store = unlinked()
+    const { unmount } = render(<App recipeStore={store} itemsPort={fakeItemsPort(items)} />)
+
+    await screen.findByRole('heading', { name: 'Omelette' })
+    expect(await screen.findAllByText(text)).toHaveLength(1)
+    expect(location.search).toBe('')
+    await expectNoSnackbarOnReload(unmount, store, text)
+  })
+
+  it('says nothing was added, once, on the Recipe view when it returns without an Item id', async () => {
+    location.hash = catalogueReturnHref(r1, 2, 'Chive')
+    const store = unlinked()
+    const { unmount } = render(<App recipeStore={store} itemsPort={fakeItemsPort([])} />)
+
+    await screen.findByRole('heading', { name: 'Omelette' })
+    expect(await screen.findAllByText('Nothing was added to the Catalogue.')).toHaveLength(1)
+    expect(location.hash).toBe(recipeHref(r1))
+    await expectNoSnackbarOnReload(unmount, store, 'Nothing was added to the Catalogue.')
+  })
+
+  it('says nothing was added on Home when the Recipe is gone', async () => {
+    location.hash = catalogueReturnHref(recipes.recipeId('gone'), 0, 'Chive')
+    const store = unlinked()
+    const { unmount } = render(<App recipeStore={store} itemsPort={fakeItemsPort([])} />)
+
+    await waitFor(() => expect(location.hash).toBe(HOME_HREF))
+    expect(await screen.findAllByText('Nothing was added to the Catalogue.')).toHaveLength(1)
+    await expectNoSnackbarOnReload(unmount, store, 'Nothing was added to the Catalogue.')
   })
 })
 
