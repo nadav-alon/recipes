@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { core } from 'data-platform'
 import { validatedRecipe, type Recipe } from '../recipes/recipe-store.ts'
-import { draftOf, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, moved, recipeOf } from './recipe-form.ts'
+import { draftOf, editedFields, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, moved, recipeOf } from './recipe-form.ts'
 
 const stew: Recipe = {
   title: 'Stew',
@@ -82,5 +82,15 @@ describe('moved', () => {
     expect(moved(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
     expect(moved(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
     expect(moved(['a', 'b', 'c'], 2, 3)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('editedFields', () => {
+  it('names the fields whose own value changed, and nothing for an untouched draft', () => {
+    const ingredient = { ...emptyIngredient(), name: 'Salt' }
+    const before = { ...emptyDraft(), ingredients: [ingredient] }
+    expect(editedFields(before, before)).toEqual([])
+    const after = { ...before, title: 'Soup', ingredients: [{ ...ingredient, quantity: '2', unit: 'g' as const }] }
+    expect(editedFields(before, after)).toEqual([fieldId.title, fieldId.ingredient(ingredient, 'quantity')])
   })
 })

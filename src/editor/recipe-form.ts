@@ -222,3 +222,24 @@ export function updated<T>(list: readonly T[], index: number, fields: Partial<T>
 export function without<T>(list: readonly T[], index: number): T[] {
   return list.filter((_, i) => i !== index)
 }
+
+/** The ids of the fields whose own value differs between two drafts of the same Recipe. */
+export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] {
+  const edited: string[] = []
+  if (before.title !== after.title) edited.push(fieldId.title)
+  if (before.servings !== after.servings) edited.push(fieldId.servings)
+  for (const ingredient of after.ingredients) {
+    const was = before.ingredients.find((candidate) => candidate.key === ingredient.key)
+    if (was === undefined) continue
+    if (was.name !== ingredient.name) edited.push(fieldId.ingredient(ingredient, 'name'))
+    if (was.quantity !== ingredient.quantity) edited.push(fieldId.ingredient(ingredient, 'quantity'))
+  }
+  const steps = (list: readonly StepDraft[], idOf: (step: StepDraft) => string, was: readonly StepDraft[]) => {
+    for (const step of list) {
+      if (was.find((candidate) => candidate.key === step.key)?.text !== step.text) edited.push(idOf(step))
+    }
+  }
+  steps(after.prepSteps, fieldId.prepStep, before.prepSteps)
+  steps(after.steps, fieldId.step, before.steps)
+  return edited
+}

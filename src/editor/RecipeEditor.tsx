@@ -24,6 +24,7 @@ import {
   isClean,
   emptyDraft,
   emptyIngredient,
+  editedFields,
   emptyStep,
   fieldId,
   fieldProblems,
@@ -106,7 +107,13 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
   const fieldProps = (id: string): FieldProps => ({ id, error: errorOf(id) })
   useEffect(() => itemsPort.watchItems(setItems, () => setItemsFailed(true)), [itemsPort])
   const dirty = !isClean(draft, entry?.recipe)
-  const change = (fields: Partial<RecipeDraft>) => setDraft((d) => ({ ...d, ...fields }))
+  // Editing a field clears its own refusal at once; other fields' refusals, and problems with no field, stay until the next Save.
+  const change = (fields: Partial<RecipeDraft>) => {
+    const next = { ...draft, ...fields }
+    const edited = editedFields(draft, next)
+    setDraft(next)
+    if (edited.length > 0) setBlockers((found) => found.filter((problem) => problem.field === undefined || !edited.includes(problem.field)))
+  }
 
   const save = (event: Event) => {
     event.preventDefault()

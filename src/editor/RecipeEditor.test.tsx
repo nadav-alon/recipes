@@ -1021,3 +1021,19 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(back).toHaveBeenCalledOnce()
   })
 })
+
+describe('RecipeEditor clearing refusals', () => {
+  it('clears a field’s refusal as it is edited and keeps the other fields’', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: 'x' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Servings')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
+    expect(screen.getByLabelText('Title')).not.toHaveAttribute('aria-invalid')
+    expect(document.getElementById('recipe-field-title-error')).toBeNull()
+    expect(screen.getByLabelText('Servings')).toHaveAttribute('aria-invalid', 'true')
+    expect(document.getElementById('recipe-field-servings-error')).toHaveTextContent('Servings must be a whole number above zero.')
+  })
+})
