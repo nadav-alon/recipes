@@ -206,6 +206,16 @@ describe('Home row trailing slot', () => {
   })
 })
 
+describe('Recipe view body title', () => {
+  it('matches the bar title\'s size, weight and line-height and leaves a gap before the content that follows', () => {
+    const body = rule('\\.recipe-title')
+    expect(body).toMatch(/font-size:\s*var\(--md-sys-typescale-title-size\)/)
+    expect(body).toMatch(/font-weight:\s*400/)
+    expect(body).toMatch(/line-height:\s*var\(--md-sys-typescale-line-height\)/)
+    expect(body).toMatch(/margin:\s*0 0 var\(--md-sys-spacing-3\)/)
+  })
+})
+
 describe('Recipe view app bar title', () => {
   const title = rule('& \\.shell-top-bar__title')
   const slots = rule('& \\.shell-top-bar__navigation,\\s*& \\.shell-top-bar__actions')
