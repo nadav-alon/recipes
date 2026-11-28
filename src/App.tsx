@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { core } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
-import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { showSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import type { ItemsPort } from './items/items-port.ts'
 import { useItemsById } from './items/use-items-by-id.ts'
 import { LoadingScreen } from './shell/LoadingScreen.tsx'
@@ -228,7 +228,7 @@ function RecipeNotFound() {
 /**
  * Where the Catalogue's add-Item hand-off returns to, for the Ingredient called `name` at `ingredientIndex`.
  * A returned `itemId` links that Ingredient to the Item and saves the Recipe, provided the line there is still
- * that Unlinked, non-Assumed Ingredient; without an id nothing changes. The `itemId` leaves the URL once it
+ * that Unlinked, non-Assumed Ingredient; without an id nothing changes and the user is told nothing was added. The `itemId` leaves the URL once it
  * has been dealt with, so that reloading cannot link twice, but stays while a failed save could be retried by
  * reloading; whenever an Item was created but not linked, the user is told which one.
  */
@@ -259,7 +259,8 @@ function CatalogueReturnScreen({
     const clearItemId = () => history.replaceState(null, '', `${location.pathname}${location.hash}`)
     if (itemId === null) {
       clearItemId()
-      return navigateInPlace(back.href)
+      navigateInPlace(back.href)
+      return showSnackbar({ text: 'Nothing was added to the Catalogue.' })
     }
     const unlinked = (why: string) => {
       clearItemId()

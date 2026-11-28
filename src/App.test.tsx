@@ -600,6 +600,22 @@ describe('App returning from the Catalogue', () => {
     expect(update).not.toHaveBeenCalled()
     expect(saved(s)[2]).toEqual({ name: 'Chive' })
   })
+
+  it('says nothing was added, once, on the Recipe view when it returns without an Item id', async () => {
+    location.hash = catalogueReturnHref(r1, 2, 'Chive')
+    render(<App recipeStore={unlinked()} itemsPort={fakeItemsPort([])} />)
+
+    await screen.findByRole('heading', { name: 'Omelette' })
+    expect(await screen.findAllByText('Nothing was added to the Catalogue.')).toHaveLength(1)
+  })
+
+  it('says nothing was added on Home when the Recipe is gone', async () => {
+    location.hash = catalogueReturnHref(recipes.recipeId('gone'), 0, 'Chive')
+    render(<App recipeStore={unlinked()} itemsPort={fakeItemsPort([])} />)
+
+    await waitFor(() => expect(location.hash).toBe(HOME_HREF))
+    expect(await screen.findAllByText('Nothing was added to the Catalogue.')).toHaveLength(1)
+  })
 })
 
 describe('App Add to Catalogue from the Recipe view', () => {
