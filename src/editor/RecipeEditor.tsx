@@ -81,8 +81,8 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
   const [itemsFailed, setItemsFailed] = useState(false)
   const [refusals, setRefusals] = useState(0)
   const messages = useRef<HTMLDivElement>(null)
-  // Save sits in the top app bar, far from the messages at the foot of the form, so a refusal moves focus:
-  // to the first field with a problem, or, when no field is involved, to the messages.
+  // Save sits in the top app bar, far from the fields, so a refusal moves focus:
+  // to the first field with a problem, or, when no field is involved, to the message region under the app bar.
   useEffect(() => {
     if (refusals === 0) return
     const field = blockers.find((problem) => problem.field !== undefined)?.field
@@ -171,6 +171,12 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             Save
           </Button>
         </TopAppBarActions>
+        <div ref={messages} tabIndex={-1} class="recipe-messages">
+          {blockers.filter((problem) => problem.field === undefined).map(({ message }, index) => (
+            <FieldError key={index} id={`recipe-problem-${index}`} error={message} />
+          ))}
+          <FieldError id="recipe-failure" error={failure ?? undefined} />
+        </div>
         <form class="screen" id={FORM_ID} ref={form} onSubmit={save}>
           <BackButton fallback={entry ? recipeHref(entry.id) : HOME_HREF} dirty={dirty} />
           <TextField label="Title" {...fieldProps(fieldId.title)} data-autofocus value={draft.title} onInput={(e) => change({ title: e.currentTarget.value })} />
@@ -220,17 +226,6 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           </fieldset>
           <StepList label="Prep Step" legend="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" legend="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
-          <div ref={messages} tabIndex={-1}>
-            {blockers.length > 0 && (
-              <div>
-                <p>This Recipe cannot be saved yet:</p>
-                {blockers.map(({ message }, index) => (
-                  <FieldError key={message} id={`recipe-problem-${index}`} error={message} />
-                ))}
-              </div>
-            )}
-            <FieldError id="recipe-failure" error={failure ?? undefined} />
-          </div>
           {entry && (
             <Button variant="text" destructive onClick={softDelete}>
               Delete Recipe
