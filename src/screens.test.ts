@@ -113,6 +113,12 @@ describe('step list in the recipe view', () => {
   })
 })
 
+describe('step text in the recipe view', () => {
+  it('keeps the line breaks a step was saved with', () => {
+    expect(rule('\\.step-list > li')).toMatch(/white-space:\s*pre-line/)
+  })
+})
+
 describe('Catalogue hand-off in the editor', () => {
   it('is spaced from the field above and makes its button at least 48px tall', () => {
     expect(rule('\\.catalogue-hand-off')).toMatch(/margin-top:\s*var\(--md-sys-spacing-/)

@@ -170,6 +170,11 @@ describe('RecipeView sections', () => {
     expect(screen.getAllByRole('listitem').map((el) => el.textContent)).toEqual(['Sift the flour', 'Whisk', 'Fry'])
   })
 
+  it('renders a step saved with a newline with that newline in its text, for the stylesheet to show as a break', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ steps: ['Boil\nthen simmer'] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByRole('listitem').textContent).toBe('Boil\nthen simmer')
+  })
+
   it('heads the Ingredients above the list, before the Prep Steps', () => {
     render(
       <RecipeView

@@ -73,6 +73,7 @@ textarea {
   display: flex;
   align-items: flex-start;
   gap: var(--md-sys-spacing-2);
+  white-space: pre-line;
 }
 
 .step-list > li + li {
