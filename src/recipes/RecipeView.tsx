@@ -134,6 +134,7 @@ function IngredientLine({
       {text}
     </Button>
   )
+  const handOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
       itemAction('out', 'Actually out', () => onActuallyOut({ ingredientName: ingredient.name, itemId, previous: item.state }))
@@ -149,6 +150,7 @@ function IngredientLine({
       headline={ingredient.name}
       supporting={joinParts([amount, ingredient.prepNote], ', ') || undefined}
       muted={status.kind === 'missing'}
+      stackTrailing={handOff}
       trailing={
         flagged !== null || action !== undefined ? (
           <div class="trailing-cluster">

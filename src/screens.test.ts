@@ -274,3 +274,14 @@ describe('Recipe view app bar title', () => {
     expect(carriers).toEqual([join('recipes', 'RecipeView.tsx')])
   })
 })
+
+describe('Stacked row trailing slot', () => {
+  const listRowCss = readFileSync('node_modules/household-ui/src/ui/ListRow.css', 'utf8')
+
+  it('drops the trailing slot of a stacking row under its text below 600px only', () => {
+    const block = /@media \(max-width: 599\.98px\)\s*\{([\s\S]*?\n\})/.exec(listRowCss)?.[1] ?? ''
+    expect(block).toMatch(/\.ui-list-row--stack-trailing\s*\{[^}]*flex-wrap:\s*wrap/)
+    expect(block).toMatch(/\.ui-list-row--stack-trailing \.ui-list-row__text\s*\{[^}]*flex-basis:\s*100%/)
+    expect(listRowCss.replace(block, '')).not.toMatch(/flex-wrap:\s*wrap/)
+  })
+})
