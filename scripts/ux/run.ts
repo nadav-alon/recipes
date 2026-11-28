@@ -6,21 +6,21 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { LOCAL_PROJECT_ID, seedFixtures, type ScenarioName } from 'data-platform/local'
 import { EMULATOR_MODE } from '../../src/gate/emulator.ts'
 import { parseScenario } from './args.ts'
-import { chooseEmulatorPorts } from './ports.ts'
+import { chooseEmulatorPorts, EMULATOR_HOST } from './ports.ts'
 import { uxFixtures } from './fixtures.ts'
 
-// The two constants below restate data-platform v0.15.2's internals, which `data-platform/local`
+// The two constants below restate data-platform v0.31.0's internals, which `data-platform/local`
 // does not export (the ready line it logs, the layout of its `dist/`). Recheck them when
 // bumping data-platform; exporting them from the kit is the durable fix.
-/** What the local kit prints once the scenario is seeded and its Auth users exist (data-platform v0.15.2). */
+/** What the local kit prints once the scenario is seeded and its Auth users exist (data-platform v0.31.0). */
 const SEEDED = /Seeded scenario/
 
-/** The kit's launcher, `dist/local/bin.js` in data-platform v0.15.2. */
+/** The kit's launcher, `dist/local/bin.js` in data-platform v0.31.0. */
 const KIT_BIN = createRequire(import.meta.url).resolve('data-platform/local').replace(/index\.js$/, 'bin.js')
 
 /** Writes the ux fixtures into the local Firestore emulator, bypassing the rules as the kit does. */
 async function writeFixtures(scenario: ScenarioName, firestorePort: string): Promise<void> {
-  process.env.FIRESTORE_EMULATOR_HOST = `127.0.0.1:${firestorePort}`
+  process.env.FIRESTORE_EMULATOR_HOST = `${EMULATOR_HOST}:${firestorePort}`
   const app = initializeApp({ projectId: LOCAL_PROJECT_ID }, 'ux-fixtures')
   try {
     const db = getFirestore(app)
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
 
   const ready = await Promise.race([seeded.then(() => true), kitExited.then(() => false)])
   if (!ready) throw new Error('The local emulators exited before the scenario was seeded')
-  await writeFixtures(scenario, ports.DATA_PLATFORM_FIRESTORE_PORT!)
+  await writeFixtures(scenario, ports.DATA_PLATFORM_FIRESTORE_PORT)
 
   const server = await createServer({ mode: EMULATOR_MODE, envPrefix: ['VITE_', 'DATA_PLATFORM_'] })
   await server.listen()

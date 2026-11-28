@@ -31,4 +31,15 @@ describe('chooseEmulatorPorts', () => {
       if (taken[i] !== 0) expect(ports).not.toContain(usual)
     }
   })
+
+  it('keeps a lone given port off the others, all distinct', async () => {
+    const chosen = await chooseEmulatorPorts({ DATA_PLATFORM_HUB_PORT: '9099' })
+    expect(chosen.DATA_PLATFORM_HUB_PORT).toBe('9099')
+    expect(new Set(Object.values(chosen)).size).toBe(3)
+  })
+
+  it('rejects given ports that repeat or are not port numbers', async () => {
+    await expect(chooseEmulatorPorts({ DATA_PLATFORM_AUTH_PORT: '8090', DATA_PLATFORM_FIRESTORE_PORT: '8090' })).rejects.toThrow(/repeats/)
+    await expect(chooseEmulatorPorts({ DATA_PLATFORM_AUTH_PORT: 'abc' })).rejects.toThrow(/not a port/)
+  })
 })
