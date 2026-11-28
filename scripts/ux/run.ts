@@ -6,13 +6,12 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { LOCAL_PROJECT_ID, seedFixtures, type ScenarioName } from 'data-platform/local'
 import { EMULATOR_MODE } from '../../src/gate/emulator.ts'
 import { parseScenario } from './args.ts'
+import { chooseEmulatorPorts } from './ports.ts'
 import { uxFixtures } from './fixtures.ts'
 
-// The three constants below restate data-platform v0.15.2's internals, which `data-platform/local`
-// does not export (the ports, the ready line it logs, the layout of its `dist/`). Recheck them when
+// The two constants below restate data-platform v0.15.2's internals, which `data-platform/local`
+// does not export (the ready line it logs, the layout of its `dist/`). Recheck them when
 // bumping data-platform; exporting them from the kit is the durable fix.
-/** The kit's Firestore emulator (`FIRESTORE_EMULATOR_PORT` in data-platform v0.15.2). */
-const FIRESTORE_EMULATOR = '127.0.0.1:8090'
 /** What the local kit prints once the scenario is seeded and its Auth users exist (data-platform v0.15.2). */
 const SEEDED = /Seeded scenario/
 
@@ -20,8 +19,8 @@ const SEEDED = /Seeded scenario/
 const KIT_BIN = createRequire(import.meta.url).resolve('data-platform/local').replace(/index\.js$/, 'bin.js')
 
 /** Writes the ux fixtures into the local Firestore emulator, bypassing the rules as the kit does. */
-async function writeFixtures(scenario: ScenarioName): Promise<void> {
-  process.env.FIRESTORE_EMULATOR_HOST = FIRESTORE_EMULATOR
+async function writeFixtures(scenario: ScenarioName, firestorePort: string): Promise<void> {
+  process.env.FIRESTORE_EMULATOR_HOST = `127.0.0.1:${firestorePort}`
   const app = initializeApp({ projectId: LOCAL_PROJECT_ID }, 'ux-fixtures')
   try {
     const db = getFirestore(app)
@@ -37,7 +36,11 @@ async function writeFixtures(scenario: ScenarioName): Promise<void> {
  */
 async function main(): Promise<void> {
   const scenario = parseScenario(process.argv.slice(2))
-  const kit = spawn(process.execPath, [KIT_BIN, scenario], { stdio: ['inherit', 'pipe', 'inherit'] })
+  // This run's own ports, so it can run beside another app's session; the kit reads them from its
+  // environment, and Vite hands the served app the same variables (see `emulatorKit`).
+  const ports = await chooseEmulatorPorts(process.env)
+  Object.assign(process.env, ports)
+  const kit = spawn(process.execPath, [KIT_BIN, scenario], { env: process.env, stdio: ['inherit', 'pipe', 'inherit'] })
   const kitExited = new Promise<number>((resolve) => kit.once('exit', (code) => resolve(code ?? 1)))
   const seeded = new Promise<void>((resolve) => {
     kit.stdout.on('data', (chunk: Buffer) => {
@@ -53,9 +56,9 @@ async function main(): Promise<void> {
 
   const ready = await Promise.race([seeded.then(() => true), kitExited.then(() => false)])
   if (!ready) throw new Error('The local emulators exited before the scenario was seeded')
-  await writeFixtures(scenario)
+  await writeFixtures(scenario, ports.DATA_PLATFORM_FIRESTORE_PORT!)
 
-  const server = await createServer({ mode: EMULATOR_MODE })
+  const server = await createServer({ mode: EMULATOR_MODE, envPrefix: ['VITE_', 'DATA_PLATFORM_'] })
   await server.listen()
   const [url] = server.resolvedUrls?.local ?? []
   console.log(`\nRecipes is served at ${url ?? 'the address Vite printed above'} (scenario "${scenario}").`)
