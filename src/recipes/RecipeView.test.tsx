@@ -266,13 +266,18 @@ describe('RecipeView actually out', () => {
     )
 
   const flour: recipes.Ingredient = { name: 'Flour', itemId: id('flour') }
-  const actuallyOut = (name = 'Flour') => within(line(name)).getByRole('button', { name: `${name} is actually out` })
+  const actuallyOut = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Mark ${name} as out` })
 
-  const noActuallyOut = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /is actually out/ })
+  const noActuallyOut = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Mark .* as out$/ })
 
   it('names the Ingredient in the button without surrounding whitespace', () => {
     renderWith(fakeItemsPort([watched('enough')]), { name: ' Flour ', itemId: id('flour') })
-    expect(screen.getByRole('button', { name: 'Flour is actually out' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mark Flour as out' })).toBeInTheDocument()
+  })
+
+  it('shows the action as the text "Actually out", not a bare icon', () => {
+    renderWith(fakeItemsPort([watched('enough')]), flour)
+    expect(actuallyOut()).toHaveTextContent('Actually out')
   })
 
   it('offers "actually out" on a Linked Ingredient whose Item is not out, and sets it out', async () => {

@@ -3,10 +3,8 @@ import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
-import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
-import RemoveShoppingCart from '~icons/material-symbols/remove-shopping-cart'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { Switch } from '../shell/Switch.tsx'
@@ -125,12 +123,14 @@ function IngredientLine({
   const amount = joinParts([ingredient.quantity, unitText(ingredient.unit, ingredient.quantity)], ' ')
   const action =
     status.kind === 'at home' && ingredient.itemId !== undefined && item !== undefined ? (
-      <IconButton
-        symbol={RemoveShoppingCart}
-        label={`${ingredient.name.trim()} is actually out`}
+      <Button
+        variant="text"
+        aria-label={`Mark ${ingredient.name.trim()} as out`}
         disabled={busy}
         onClick={() => onActuallyOut({ ingredientName: ingredient.name, itemId: ingredient.itemId!, previous: item.state })}
-      />
+      >
+        Actually out
+      </Button>
     ) : ingredient.itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
       <a href={catalogueHref} aria-label={`Add ${ingredient.name.trim()} to Catalogue`}>
         Add to Catalogue
