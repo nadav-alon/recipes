@@ -815,6 +815,8 @@ describe('RecipeEditor item picker without an Ingredient name', () => {
 })
 
 describe('RecipeEditor item picker with no match', () => {
+  const SAVE_FIRST = 'Save the Recipe first to add this to the Catalogue.'
+
   const entry: RecipeEntry = {
     id: recipes.recipeId('r'),
     recipe: { title: 'X', ingredients: [{ name: 'Sea salt' }], prepSteps: [], steps: [] },
@@ -825,6 +827,7 @@ describe('RecipeEditor item picker with no match', () => {
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(screen.getByText(/No Items match/)).not.toHaveTextContent(SAVE_FIRST)
     const handOff = screen.getByRole('link', { name: 'Add Sea salt to the Catalogue' })
     expect(handOff).toHaveClass('ui-button', 'ui-button--text')
     expect(handOff.getAttribute('href')).toBe(screen.getByRole('link', { name: 'Add Ingredient 1 to Catalogue' }).getAttribute('href'))
@@ -837,6 +840,66 @@ describe('RecipeEditor item picker with no match', () => {
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /to the Catalogue$/ })).toBeNull()
+  })
+
+
+  it('says to save the Recipe first, in place of the hand-off, in a new Recipe', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Sea salt' } })
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match. ${SAVE_FIRST}`)
+    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+  })
+
+  it('says to save first in the picker and on the card once an Edit has unsaved edits', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    expect(screen.queryByText(SAVE_FIRST)).toBeNull()
+    fireEvent.input(field('Title'), { target: { value: 'Y' } })
+    expect(screen.getByText(SAVE_FIRST)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match. ${SAVE_FIRST}`)
+    expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+  })
+
+  it('says to save first on the card of a named Unlinked Ingredient in a new Recipe, with no link', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Sea salt' } })
+    expect(screen.getByText('Not in the Catalogue yet')).toBeInTheDocument()
+    expect(screen.getByText(SAVE_FIRST)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
+  })
+
+  it('offers neither the hand-off nor the save-first line when the Ingredient has no name', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    expect(screen.queryByText(SAVE_FIRST)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.queryByText(SAVE_FIRST)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+  })
+
+  it.each([
+    ['a blank Ingredient added to a saved Recipe', ''],
+    ['a whitespace-only name', '   '],
+  ])('offers neither the hand-off nor the save-first line for %s', (_label, name) => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 2 name'), { target: { value: name } })
+    expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1) // Ingredient 1's card alone
+    expect(screen.queryByRole('link', { name: 'Add Ingredient 2 to Catalogue' })).toBeNull()
+    openPicker('Ingredient 2')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No Items match/)).not.toHaveTextContent(SAVE_FIRST)
+    expect(screen.queryByRole('link', { name: /Add .* to the Catalogue$/ })).toBeNull()
   })
 
   it('says it without the hand-off for an Ingredient that is already linked', () => {
