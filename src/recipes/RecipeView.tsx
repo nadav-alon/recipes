@@ -107,6 +107,7 @@ function IngredientLine({
   bought,
   busy,
   onActuallyOut,
+  onNotOut,
 }: {
   ingredient: recipes.Ingredient
   /** The Catalogue hand-off for an Unlinked Ingredient; absent when it has no name to hand over. */
@@ -116,6 +117,8 @@ function IngredientLine({
   bought: boolean
   busy: boolean
   onActuallyOut: (marking: MarkedOut) => void
+  /** Puts an Out Item back to `enough`. */
+  onNotOut: (itemId: core.ItemId) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
   const flagged = flag(status)
@@ -130,6 +133,10 @@ function IngredientLine({
         onClick={() => onActuallyOut({ ingredientName: ingredient.name, itemId: ingredient.itemId!, previous: item.state })}
       >
         Actually out
+      </Button>
+    ) : status.kind === 'missing' && status.reason === 'item out' && ingredient.itemId !== undefined ? (
+      <Button variant="text" aria-label={`Mark ${ingredient.name.trim()} as not out`} disabled={busy} onClick={() => onNotOut(ingredient.itemId!)}>
+        Not out
       </Button>
     ) : ingredient.itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
       <a href={catalogueHref} aria-label={`Add ${ingredient.name.trim()} to Catalogue`}>
@@ -213,6 +220,8 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       }),
     )
 
+  const markNotOut = (itemId: core.ItemId) => setItemState(itemId, 'enough', () => {})
+
   return (
     <TopAppBar title={recipe.title}>
       <article class="screen">
@@ -243,6 +252,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
                   bought={isBought(recipe, ingredient.name)}
                   busy={ingredient.itemId !== undefined && inFlight.has(ingredient.itemId)}
                   onActuallyOut={markOut}
+                  onNotOut={markNotOut}
                 />
               ))}
             </ul>

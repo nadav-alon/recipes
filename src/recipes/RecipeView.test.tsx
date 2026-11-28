@@ -324,6 +324,53 @@ describe('RecipeView actually out', () => {
     expect(noActuallyOut()).toBeNull()
   })
 
+  const notOut = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Mark ${name} as not out` })
+  const noNotOut = () => screen.queryByRole('button', { name: /as not out$/ })
+
+  it('offers "Not out" on a Linked Ingredient whose Item is out, and sets it enough', async () => {
+    const port = fakeItemsPort([watched('out')])
+    renderWith(port, flour)
+    expect(notOut()).toHaveTextContent('Not out')
+    await click(notOut())
+    expect(port.stateHistory(id('flour'))).toEqual(['enough'])
+    expect(noNotOut()).toBeNull()
+    expect(actuallyOut()).toBeInTheDocument()
+  })
+
+  it('offers "Not out" after the Item is marked out here', async () => {
+    renderWith(fakeItemsPort([watched('enough')]), flour)
+    await click(actuallyOut())
+    expect(notOut()).toBeInTheDocument()
+  })
+
+  it('offers "Not out" only on an Out Linked Ingredient', () => {
+    renderWith(fakeItemsPort([watched('enough'), watched('out', 'gone', true)]), flour, { name: 'Salt' }, { name: 'Water', assumed: true }, { name: 'Gone', itemId: id('gone') })
+    expect(noNotOut()).toBeNull()
+  })
+
+  it('disables "Not out" and ignores a second click while the write is pending', async () => {
+    const port = fakeItemsPort([watched('out')])
+    const calls: core.State[] = []
+    port.setItemState = (_id, state) => {
+      calls.push(state)
+      return new Promise(() => {})
+    }
+    renderWith(port, flour)
+    await click(notOut())
+    expect(notOut()).toBeDisabled()
+    await click(notOut())
+    expect(calls).toEqual(['enough'])
+  })
+
+  it('reports a refused "Not out" write', async () => {
+    const port = fakeItemsPort([watched('out')])
+    port.setItemState = () => Promise.reject(new Error('denied'))
+    renderWith(port, flour)
+    await click(notOut())
+    expect(await screen.findByRole('alert')).toHaveTextContent('denied')
+    expectAlertBanner(screen.getByRole('alert'))
+  })
+
   it('restores the previous State on Undo', async () => {
     const port = fakeItemsPort([watched('running low')])
     renderWith(port, flour)
