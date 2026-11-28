@@ -7,6 +7,8 @@ import { fakeItemsPort } from './items/fake-items-port.ts'
 import { fakeRecipeStore } from './recipes/fake-recipe-store.ts'
 import type { RecipeEntry } from './recipes/recipe-store.ts'
 import { catalogueReturnHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, recipeHref } from './routes.ts'
+import { ConnectivityProvider } from './connectivity/connectivity.tsx'
+import { fakeConnectivity } from './connectivity/fake-connectivity.ts'
 import { expectAlertBanner } from './test/alert-banner.ts'
 
 const r1 = recipes.recipeId('r1')
@@ -819,5 +821,45 @@ describe('App Catalogue return loading and Retry', () => {
     })
     expect(screen.getByRole('alert')).toHaveTextContent('The Recipe could not be loaded.')
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+})
+
+describe('App offline banner', () => {
+  const OFFLINE = "You're offline. Changes are saved on this device and sync when you're back online."
+  const hashes = [HOME_HREF, recipeHref(r1), editRecipeHref(r1), NEW_RECIPE_HREF]
+
+  it.each(hashes)('shows on %s while offline and goes when back online', (hash) => {
+    location.hash = hash
+    const connectivity = fakeConnectivity(false)
+    render(
+      <ConnectivityProvider source={connectivity}>
+        <App recipeStore={store()} itemsPort={fakeItemsPort([])} />
+      </ConnectivityProvider>,
+    )
+    expectAlertBanner(screen.getByText(OFFLINE).closest('.ui-alert-banner') as HTMLElement)
+    act(() => connectivity.set(true))
+    expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument()
+    act(() => connectivity.set(false))
+    expect(screen.getByText(OFFLINE)).toBeInTheDocument()
+  })
+
+  it('is absent while online', () => {
+    render(
+      <ConnectivityProvider source={fakeConnectivity(true)}>
+        <App recipeStore={store()} itemsPort={fakeItemsPort([])} />
+      </ConnectivityProvider>,
+    )
+    expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument()
+  })
+
+  it('does not refuse "Want to make" while offline', async () => {
+    location.hash = recipeHref(r1)
+    render(
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <App recipeStore={store()} itemsPort={fakeItemsPort([])} />
+      </ConnectivityProvider>,
+    )
+    fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Want to make' })).toBeChecked())
   })
 })
