@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { core } from 'data-platform'
 import { validatedRecipe, type Recipe } from '../recipes/recipe-store.ts'
-import { draftOf, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, moved, recipeOf } from './recipe-form.ts'
+import { draftOf, editedFields, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, moved, recipeOf } from './recipe-form.ts'
 
 const stew: Recipe = {
   title: 'Stew',
@@ -28,7 +28,7 @@ describe('fieldProblems', () => {
   it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc'])('rejects the quantity %s, about the quantity field', (quantity) => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', quantity }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
-      { message: 'Ingredient 1: the quantity must be a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 
@@ -40,7 +40,7 @@ describe('fieldProblems', () => {
   it('says a unit needs a quantity, about the quantity field', () => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', unit: 'g' as const }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
-      { message: 'Ingredient 1: a unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 
@@ -51,8 +51,8 @@ describe('fieldProblems', () => {
     const draft = { ...emptyDraft(), title: 'Soup', servings: '1.5', ingredients: [ingredient], steps: [step], prepSteps: [prepStep] }
     expect(fieldProblems(draft)).toEqual([
       { message: 'Servings must be a whole number above zero.', field: fieldId.servings },
-      { message: 'Ingredient 1 needs a name.', field: fieldId.ingredient(ingredient, 'name') },
-      { message: 'Ingredient 1: the quantity must be a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') },
+      { message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
       { message: 'Prep Step 1 is empty.', field: fieldId.prepStep(prepStep) },
       { message: 'Step 1 is empty.', field: fieldId.step(step) },
     ])
@@ -82,5 +82,22 @@ describe('moved', () => {
     expect(moved(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
     expect(moved(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
     expect(moved(['a', 'b', 'c'], 2, 3)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('editedFields', () => {
+  it('names the fields whose own value changed, and nothing for an untouched draft', () => {
+    const ingredient = { ...emptyIngredient(), name: 'Salt' }
+    const before = { ...emptyDraft(), ingredients: [ingredient] }
+    expect(editedFields(before, before)).toEqual([])
+    const after = { ...before, title: 'Soup', ingredients: [{ ...ingredient, quantity: '2', unit: 'g' as const }] }
+    expect(editedFields(before, after)).toEqual([fieldId.title, fieldId.ingredient(ingredient, 'quantity')])
+  })
+
+  it('counts a unit change as an edit of the quantity field, which carries the unit refusal', () => {
+    const ingredient = { ...emptyIngredient(), name: 'Salt', unit: 'g' as const }
+    const before = { ...emptyDraft(), ingredients: [ingredient] }
+    const after = { ...before, ingredients: [{ ...ingredient, unit: '' as const }] }
+    expect(editedFields(before, after)).toEqual([fieldId.ingredient(ingredient, 'quantity')])
   })
 })

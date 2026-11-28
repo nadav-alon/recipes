@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { fieldId } from './recipe-form.ts'
 import type { ComponentChild } from 'preact'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { resetSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
@@ -32,8 +33,8 @@ function renderWithSnackbar(ui: ComponentChild) {
 }
 
 const field = (name: string) => screen.getByLabelText(name)
-/** The summary at the foot of the form that lists every problem a refused save found. */
-const summary = () => within(screen.getByText('This Recipe cannot be saved yet:').parentElement as HTMLElement)
+/** The message under a field, by the field's id. */
+const fieldError = (id: string) => document.getElementById(`${id}-error`) as HTMLElement
 const SCHEMA_REFUSED = {
   id: recipes.recipeId('odd'),
   recipe: { title: 'Odd', ingredients: [{ name: 'Salt', assumed: false }], prepSteps: [], steps: [] },
@@ -139,6 +140,7 @@ describe('RecipeEditor refused saves', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('No write for you')
+    expect(alert.closest('.recipe-messages')).not.toBeNull()
     await waitFor(() => expect(alert.closest('[tabindex]')).toHaveFocus())
   })
 })
@@ -348,7 +350,7 @@ describe('RecipeEditor validation', () => {
   it('shows each problem as a household-ui field error', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(summary().getByRole('alert')).toHaveClass('ui-field__error')
+    expect(fieldError(fieldId.title)).toHaveClass('ui-field__error')
   })
 
   it('blocks saving a Recipe with no title and says why', () => {
@@ -357,7 +359,7 @@ describe('RecipeEditor validation', () => {
     render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(summary().getByRole('alert')).toHaveTextContent('Give the Recipe a title.')
+    expect(fieldError(fieldId.title)).toHaveTextContent('Give the Recipe a title.')
     expect(onSaved).not.toHaveBeenCalled()
     expect(stored(store)).toEqual([])
   })
@@ -372,7 +374,8 @@ describe('RecipeEditor validation', () => {
     fireEvent.change(screen.getByLabelText('Ingredient 1 unit'), { target: { value: 'g' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(summary().getByRole('alert')).toHaveTextContent('Ingredient 1: a unit needs a quantity.')
+    expect(screen.getByRole('alert')).toHaveTextContent('A unit needs a quantity.')
+    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('A unit needs a quantity.')
     expect(onSaved).not.toHaveBeenCalled()
 
     fireEvent.input(screen.getByLabelText('Ingredient 1 quantity'), { target: { value: '5' } })
@@ -824,7 +827,7 @@ describe('RecipeEditor validation in place', () => {
     expect(field('Title')).toHaveAccessibleDescription('Give the Recipe a title.')
     expect(field('Servings')).toHaveAccessibleDescription('Servings must be a whole number above zero.')
     expect(field('Ingredient 1 quantity')).toBeInvalid()
-    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Ingredient 1: the quantity must be a number above zero.')
+    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a number above zero.')
     expect(field('Ingredient 1 name')).not.toBeInvalid()
   })
 
@@ -853,15 +856,24 @@ describe('RecipeEditor validation in place', () => {
     expect(scrolled.mock.contexts[0]).toBe(field('Title'))
   })
 
-  it('still lists every problem in the summary', () => {
+  it('shows each field problem once, under its field, with no summary list', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.input(field('Servings'), { target: { value: 'abc' } })
     save()
 
-    expect(summary().getAllByRole('alert').map((a) => a.textContent)).toEqual([
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual([
       'Give the Recipe a title.',
       'Servings must be a whole number above zero.',
     ])
+    expect(screen.queryByText('This Recipe cannot be saved yet:')).toBeNull()
+  })
+
+  it('shows a problem with no field in a region directly under the app bar', () => {
+    render(<RecipeEditor store={fakeRecipeStore([SCHEMA_REFUSED])} itemsPort={itemsPort()} entry={SCHEMA_REFUSED} />)
+    save()
+    const region = screen.getByRole('alert').closest('[tabindex]') as HTMLElement
+    expect(region).toHaveFocus()
+    expect(region.previousElementSibling).toBe(screen.getByRole('banner'))
   })
 
   it('leaves the error state of a field corrected and saved again', () => {
@@ -1019,5 +1031,51 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     back.mockClear() // whatever the browser's Back guard did while the form was dirty
     appBarBack()
     expect(back).toHaveBeenCalledOnce()
+  })
+})
+
+describe('RecipeEditor clearing refusals', () => {
+  it('clears a field’s refusal as it is edited and keeps the other fields’', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: 'x' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Servings')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
+    expect(screen.getByLabelText('Title')).not.toHaveAttribute('aria-invalid')
+    expect(fieldError(fieldId.title)).toBeNull()
+    expect(screen.getByLabelText('Servings')).toHaveAttribute('aria-invalid', 'true')
+    expect(fieldError(fieldId.servings)).toHaveTextContent('Servings must be a whole number above zero.')
+  })
+
+  it("clears an Ingredient's quantity refusal as it is edited and keeps another Ingredient's", () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
+    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    for (const n of [1, 2]) {
+      fireEvent.input(field(`Ingredient ${n} name`), { target: { value: 'Salt' } })
+      fireEvent.input(field(`Ingredient ${n} quantity`), { target: { value: 'x' } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(field('Ingredient 1 quantity')).toHaveAttribute('aria-invalid', 'true')
+    expect(field('Ingredient 2 quantity')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '2' } })
+    expect(field('Ingredient 1 quantity')).not.toHaveAttribute('aria-invalid')
+    expect(field('Ingredient 2 quantity')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('clears "A unit needs a quantity." when the Unit is cleared', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Salt' } })
+    fireEvent.change(field('Ingredient 1 unit'), { target: { value: 'g' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(field('Ingredient 1 quantity')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(field('Ingredient 1 unit'), { target: { value: '' } })
+    expect(field('Ingredient 1 quantity')).not.toHaveAttribute('aria-invalid')
   })
 })

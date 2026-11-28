@@ -24,6 +24,7 @@ import {
   isClean,
   emptyDraft,
   emptyIngredient,
+  editedFields,
   emptyStep,
   fieldId,
   fieldProblems,
@@ -71,6 +72,9 @@ export interface RecipeEditorProps {
 const FORM_ID = 'recipe-editor-form'
 
 /** The form that creates a Recipe, or edits `entry`. */
+/** Whether a problem is about no one field, so it shows under the app bar and stays until the next Save. */
+const isFieldless = (problem: Problem) => problem.field === undefined
+
 export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSaveFailed, onCreated, onDeleted }: RecipeEditorProps) {
   const seed = initial ?? entry?.recipe
   const [draft, setDraft] = useState<RecipeDraft>(() => (seed ? draftOf(seed) : emptyDraft()))
@@ -80,11 +84,11 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
   const [itemsFailed, setItemsFailed] = useState(false)
   const [refusals, setRefusals] = useState(0)
   const messages = useRef<HTMLDivElement>(null)
-  // Save sits in the top app bar, far from the messages at the foot of the form, so a refusal moves focus:
-  // to the first field with a problem, or, when no field is involved, to the messages.
+  // Save sits in the top app bar, far from the fields, so a refusal moves focus:
+  // to the first field with a problem, or, when no field is involved, to the message region under the app bar.
   useEffect(() => {
     if (refusals === 0) return
-    const field = blockers.find((problem) => problem.field !== undefined)?.field
+    const field = blockers.find((problem) => !isFieldless(problem))?.field
     const target = field === undefined ? null : document.getElementById(field)
     if (target) {
       target.scrollIntoView?.({ block: 'center' })
@@ -105,8 +109,17 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
   const errorOf = (field: string) => blockers.filter((problem) => problem.field === field).map((problem) => problem.message).join(' ') || undefined
   const fieldProps = (id: string): FieldProps => ({ id, error: errorOf(id) })
   useEffect(() => itemsPort.watchItems(setItems, () => setItemsFailed(true)), [itemsPort])
+  const latest = useRef(draft)
+  latest.current = draft
   const dirty = !isClean(draft, entry?.recipe)
-  const change = (fields: Partial<RecipeDraft>) => setDraft((d) => ({ ...d, ...fields }))
+  // Editing a field clears its own refusal at once; other fields' refusals, and problems with no field, stay until the next Save.
+  const change = (fields: Partial<RecipeDraft>) => {
+    const next = { ...latest.current, ...fields }
+    const edited = editedFields(latest.current, next)
+    latest.current = next // so a second change in the same tick builds on this one
+    setDraft(next)
+    if (edited.length > 0) setBlockers((found) => found.filter((problem) => isFieldless(problem) || !edited.includes(problem.field ?? '')))
+  }
 
   const save = (event: Event) => {
     event.preventDefault()
@@ -164,6 +177,12 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             Save
           </Button>
         </TopAppBarActions>
+        <div ref={messages} tabIndex={-1} class="recipe-messages">
+          {blockers.filter(isFieldless).map(({ message }, index) => (
+            <FieldError key={index} id={`recipe-problem-${index}`} error={message} />
+          ))}
+          <FieldError id="recipe-failure" error={failure ?? undefined} />
+        </div>
         <form class="screen" id={FORM_ID} ref={form} onSubmit={save}>
           <BackButton fallback={entry ? recipeHref(entry.id) : HOME_HREF} dirty={dirty} />
           <TextField label="Title" {...fieldProps(fieldId.title)} data-autofocus value={draft.title} onInput={(e) => change({ title: e.currentTarget.value })} />
@@ -213,17 +232,6 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           </fieldset>
           <StepList label="Prep Step" legend="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" legend="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
-          <div ref={messages} tabIndex={-1}>
-            {blockers.length > 0 && (
-              <div>
-                <p>This Recipe cannot be saved yet:</p>
-                {blockers.map(({ message }, index) => (
-                  <FieldError key={message} id={`recipe-problem-${index}`} error={message} />
-                ))}
-              </div>
-            )}
-            <FieldError id="recipe-failure" error={failure ?? undefined} />
-          </div>
           {entry && (
             <Button variant="text" destructive onClick={softDelete}>
               Delete Recipe

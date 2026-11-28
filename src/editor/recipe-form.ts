@@ -115,15 +115,14 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   if (servings !== '' && !(Number.isInteger(Number(servings)) && Number(servings) > 0)) {
     found.push({ message: 'Servings must be a whole number above zero.', field: fieldId.servings })
   }
-  draft.ingredients.forEach((ingredient, i) => {
-    const row = `Ingredient ${i + 1}`
+  draft.ingredients.forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
-    if (ingredient.name.trim() === '') found.push({ message: `${row} needs a name.`, field: fieldId.ingredient(ingredient, 'name') })
+    if (ingredient.name.trim() === '') found.push({ message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') })
     if (quantity !== '' && !isPositiveDecimal(quantity)) {
-      found.push({ message: `${row}: the quantity must be a number above zero.`, field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
     if (ingredient.unit !== '' && quantity === '') {
-      found.push({ message: `${row}: a unit needs a quantity.`, field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
   })
   draft.prepSteps.forEach((step, i) => {
@@ -222,4 +221,27 @@ export function updated<T>(list: readonly T[], index: number, fields: Partial<T>
 /** `list` without the row at `index`. */
 export function without<T>(list: readonly T[], index: number): T[] {
   return list.filter((_, i) => i !== index)
+}
+
+/** The ids of the fields whose own value differs between two drafts of the same Recipe; a unit change counts for its quantity field too, which carries "A unit needs a quantity.". */
+export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] {
+  const edited: string[] = []
+  if (before.title !== after.title) edited.push(fieldId.title)
+  if (before.servings !== after.servings) edited.push(fieldId.servings)
+  for (const ingredient of after.ingredients) {
+    const was = before.ingredients.find((candidate) => candidate.key === ingredient.key)
+    if (was === undefined) continue
+    if (was.name !== ingredient.name) edited.push(fieldId.ingredient(ingredient, 'name'))
+    if (was.quantity !== ingredient.quantity || was.unit !== ingredient.unit) edited.push(fieldId.ingredient(ingredient, 'quantity'))
+  }
+  pushEditedSteps(edited, before.prepSteps, after.prepSteps, fieldId.prepStep)
+  pushEditedSteps(edited, before.steps, after.steps, fieldId.step)
+  return edited
+}
+
+/** Adds to `edited` the id of each step in `after` whose text differs from the step of the same key in `before`. */
+function pushEditedSteps(edited: string[], before: readonly StepDraft[], after: readonly StepDraft[], idOf: (step: StepDraft) => string): void {
+  for (const step of after) {
+    if (before.find((candidate) => candidate.key === step.key)?.text !== step.text) edited.push(idOf(step))
+  }
 }
