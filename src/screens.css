@@ -12,6 +12,16 @@
   overflow-wrap: anywhere;
 }
 
+/* Problems with no field of their own and a failed save, under the app bar: the same column as the form, so they line up with it. */
+.recipe-messages {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--shell-content-width);
+  margin: 0 auto;
+  padding: 0 var(--md-sys-spacing-4);
+  overflow-wrap: anywhere;
+}
+
 /* A column of controls inside a card, which pads itself. */
 .stack {
   display: flex;

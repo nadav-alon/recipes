@@ -140,6 +140,7 @@ describe('RecipeEditor refused saves', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('No write for you')
+    expect(alert.closest('.recipe-messages')).not.toBeNull()
     await waitFor(() => expect(alert.closest('[tabindex]')).toHaveFocus())
   })
 })
@@ -1043,8 +1044,38 @@ describe('RecipeEditor clearing refusals', () => {
 
     fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
     expect(screen.getByLabelText('Title')).not.toHaveAttribute('aria-invalid')
-    expect(document.getElementById('recipe-field-title-error')).toBeNull()
+    expect(fieldError(fieldId.title)).toBeNull()
     expect(screen.getByLabelText('Servings')).toHaveAttribute('aria-invalid', 'true')
-    expect(document.getElementById('recipe-field-servings-error')).toHaveTextContent('Servings must be a whole number above zero.')
+    expect(fieldError(fieldId.servings)).toHaveTextContent('Servings must be a whole number above zero.')
+  })
+
+  it("clears an Ingredient's quantity refusal as it is edited and keeps another Ingredient's", () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
+    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    for (const n of [1, 2]) {
+      fireEvent.input(field(`Ingredient ${n} name`), { target: { value: 'Salt' } })
+      fireEvent.input(field(`Ingredient ${n} quantity`), { target: { value: 'x' } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(field('Ingredient 1 quantity')).toHaveAttribute('aria-invalid', 'true')
+    expect(field('Ingredient 2 quantity')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.input(field('Ingredient 1 quantity'), { target: { value: '2' } })
+    expect(field('Ingredient 1 quantity')).not.toHaveAttribute('aria-invalid')
+    expect(field('Ingredient 2 quantity')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('clears "A unit needs a quantity." when the Unit is cleared', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Salt' } })
+    fireEvent.change(field('Ingredient 1 unit'), { target: { value: 'g' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(field('Ingredient 1 quantity')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(field('Ingredient 1 unit'), { target: { value: '' } })
+    expect(field('Ingredient 1 quantity')).not.toHaveAttribute('aria-invalid')
   })
 })
