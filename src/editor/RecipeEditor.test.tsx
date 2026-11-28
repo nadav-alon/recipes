@@ -463,6 +463,14 @@ describe('RecipeEditor deleting', () => {
     recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
   }
 
+  it('puts Delete Recipe in the top app bar before Save, and not at the foot of the form', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entry} />)
+    const bar = within(screen.getByRole('banner'))
+    const del = bar.getByRole('button', { name: 'Delete Recipe' })
+    expect(del.nextElementSibling).toBe(bar.getByRole('button', { name: 'Save' }))
+    expect(screen.getAllByRole('button', { name: 'Delete Recipe' })).toHaveLength(1)
+  })
+
   it('offers no delete while creating', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     expect(screen.queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
