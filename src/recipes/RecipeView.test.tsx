@@ -275,7 +275,7 @@ describe('RecipeView actually out', () => {
     expect(screen.getByRole('button', { name: 'Mark Flour as out' })).toBeInTheDocument()
   })
 
-  it('shows the action as the text "Actually out", not a bare icon', () => {
+  it('shows the action as the text "Actually out"', () => {
     renderWith(fakeItemsPort([watched('enough')]), flour)
     expect(actuallyOut()).toHaveTextContent('Actually out')
   })
@@ -325,7 +325,7 @@ describe('RecipeView actually out', () => {
   })
 
   const notOut = (name = 'Flour') => within(line(name)).getByRole('button', { name: `Mark ${name} as not out` })
-  const noNotOut = () => screen.queryByRole('button', { name: /as not out$/ })
+  const noNotOut = (scope: Pick<typeof screen, 'queryByRole'> = screen) => scope.queryByRole('button', { name: /^Mark .* as not out$/ })
 
   it('offers "Not out" on a Linked Ingredient whose Item is out, and sets it enough', async () => {
     const port = fakeItemsPort([watched('out')])
@@ -343,9 +343,23 @@ describe('RecipeView actually out', () => {
     expect(notOut()).toBeInTheDocument()
   })
 
-  it('offers "Not out" only on an Out Linked Ingredient', () => {
+  it('offers "Not out" only on a Linked Ingredient whose Item is out', () => {
     renderWith(fakeItemsPort([watched('enough'), watched('out', 'gone', true)]), flour, { name: 'Salt' }, { name: 'Water', assumed: true }, { name: 'Gone', itemId: id('gone') })
     expect(noNotOut()).toBeNull()
+  })
+
+  it('offers neither action on a Bought Ingredient', () => {
+    render(
+      <RecipeView
+        recipeId={rid}
+        recipe={recipe({ wanted: true, boughtIngredients: { Salt: true }, ingredients: [{ name: 'Salt' }] })}
+        items={new Map()}
+        itemsPort={fakeItemsPort([])}
+        {...defaults}
+      />,
+    )
+    expect(noNotOut()).toBeNull()
+    expect(noActuallyOut()).toBeNull()
   })
 
   it('disables "Not out" and ignores a second click while the write is pending', async () => {

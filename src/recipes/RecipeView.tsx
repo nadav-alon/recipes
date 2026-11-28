@@ -124,22 +124,20 @@ function IngredientLine({
   const flagged = flag(status)
   const item = ingredient.itemId === undefined ? undefined : items.get(ingredient.itemId)
   const amount = joinParts([ingredient.quantity, unitText(ingredient.unit, ingredient.quantity)], ' ')
+  const name = ingredient.name.trim()
+  const itemId = ingredient.itemId
+  const itemAction = (label: string, text: string, onClick: () => void) => (
+    <Button variant="text" aria-label={`Mark ${name} as ${label}`} disabled={busy} onClick={onClick}>
+      {text}
+    </Button>
+  )
   const action =
-    status.kind === 'at home' && ingredient.itemId !== undefined && item !== undefined ? (
-      <Button
-        variant="text"
-        aria-label={`Mark ${ingredient.name.trim()} as out`}
-        disabled={busy}
-        onClick={() => onActuallyOut({ ingredientName: ingredient.name, itemId: ingredient.itemId!, previous: item.state })}
-      >
-        Actually out
-      </Button>
-    ) : status.kind === 'missing' && status.reason === 'item out' && ingredient.itemId !== undefined ? (
-      <Button variant="text" aria-label={`Mark ${ingredient.name.trim()} as not out`} disabled={busy} onClick={() => onNotOut(ingredient.itemId!)}>
-        Not out
-      </Button>
-    ) : ingredient.itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
-      <a href={catalogueHref} aria-label={`Add ${ingredient.name.trim()} to Catalogue`}>
+    status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
+      itemAction('out', 'Actually out', () => onActuallyOut({ ingredientName: ingredient.name, itemId, previous: item.state }))
+    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined ? (
+      itemAction('not out', 'Not out', () => onNotOut(itemId))
+    ) : itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
+      <a href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add to Catalogue
       </a>
     ) : undefined
