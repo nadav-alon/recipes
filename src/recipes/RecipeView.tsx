@@ -222,7 +222,10 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
 
   return (
     <TopAppBar title={recipe.title}>
-      <article class="screen">
+      <article class="screen recipe-view">
+        <p class="recipe-title" aria-hidden="true">
+          {recipe.title}
+        </p>
         <BackButton fallback={HOME_HREF} />
         <TopAppBarActions>
           <Button variant="text" onClick={() => navigate(editHref)}>

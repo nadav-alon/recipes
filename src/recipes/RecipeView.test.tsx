@@ -481,6 +481,15 @@ describe('RecipeView top app bar', () => {
     expect(bar.getByRole('heading', { name: 'Pancakes' })).toBeInTheDocument()
     expect(bar.getByRole('button', { name: 'Back' })).toBeInTheDocument()
   })
+
+  it('shows the full title in the body while the bar is the one heading for it', () => {
+    const title = 'A very long pancake recipe with buttermilk, blueberries and a drizzle of maple syrup'
+    render(<RecipeView recipeId={rid} recipe={recipe({ title })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getAllByRole('heading', { name: title })).toHaveLength(1)
+    const bodyCopy = screen.getAllByText(title).find((copy) => !screen.getByRole('banner').contains(copy))!
+    expect(bodyCopy).toBeDefined()
+    expect(bodyCopy.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
 })
 
 describe('RecipeView Add to Catalogue', () => {

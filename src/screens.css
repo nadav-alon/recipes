@@ -235,3 +235,10 @@ main.screen.sign-in .ui-button {
   display: grid;
   place-items: center;
 }
+
+/* The Recipe's full title at the top of its body, since the app bar clamps it. The bar's heading is the one assistive tech
+   meets, so this copy is hidden from it. */
+.recipe-title {
+  margin: 0;
+  font-size: var(--md-sys-typescale-title-size);
+}
