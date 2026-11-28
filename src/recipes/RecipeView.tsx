@@ -3,10 +3,8 @@ import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
-import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
-import RemoveShoppingCart from '~icons/material-symbols/remove-shopping-cart'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { Switch } from '../shell/Switch.tsx'
@@ -109,6 +107,7 @@ function IngredientLine({
   bought,
   busy,
   onActuallyOut,
+  onNotOut,
 }: {
   ingredient: recipes.Ingredient
   /** The Catalogue hand-off for an Unlinked Ingredient; absent when it has no name to hand over. */
@@ -118,21 +117,27 @@ function IngredientLine({
   bought: boolean
   busy: boolean
   onActuallyOut: (marking: MarkedOut) => void
+  /** Puts an Out Item back to `enough`. */
+  onNotOut: (itemId: core.ItemId) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
   const flagged = flag(status)
   const item = ingredient.itemId === undefined ? undefined : items.get(ingredient.itemId)
   const amount = joinParts([ingredient.quantity, unitText(ingredient.unit, ingredient.quantity)], ' ')
+  const name = ingredient.name.trim()
+  const itemId = ingredient.itemId
+  const itemAction = (label: string, text: string, onClick: () => void) => (
+    <Button variant="text" aria-label={`Mark ${name} as ${label}`} disabled={busy} onClick={onClick}>
+      {text}
+    </Button>
+  )
   const action =
-    status.kind === 'at home' && ingredient.itemId !== undefined && item !== undefined ? (
-      <IconButton
-        symbol={RemoveShoppingCart}
-        label={`${ingredient.name.trim()} is actually out`}
-        disabled={busy}
-        onClick={() => onActuallyOut({ ingredientName: ingredient.name, itemId: ingredient.itemId!, previous: item.state })}
-      />
-    ) : ingredient.itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
-      <a href={catalogueHref} aria-label={`Add ${ingredient.name.trim()} to Catalogue`}>
+    status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
+      itemAction('out', 'Actually out', () => onActuallyOut({ ingredientName: ingredient.name, itemId, previous: item.state }))
+    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined ? (
+      itemAction('not out', 'Not out', () => onNotOut(itemId))
+    ) : itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
+      <a href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add to Catalogue
       </a>
     ) : undefined
@@ -213,6 +218,8 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       }),
     )
 
+  const markNotOut = (itemId: core.ItemId) => setItemState(itemId, 'enough', () => {})
+
   return (
     <TopAppBar title={recipe.title}>
       <article class="screen">
@@ -243,6 +250,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
                   bought={isBought(recipe, ingredient.name)}
                   busy={ingredient.itemId !== undefined && inFlight.has(ingredient.itemId)}
                   onActuallyOut={markOut}
+                  onNotOut={markNotOut}
                 />
               ))}
             </ul>
