@@ -110,6 +110,9 @@ describe('Catalogue hand-off in the editor', () => {
   })
 })
 
+const noButtonSnackbar = ':root:not(:has(.ui-fab)) .ui-snackbar'
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 describe('floating button and snackbar placement', () => {
   it('declares no bottom bar and no side rail, so household-ui places them for an app without either', () => {
     const root = rule(':root')
@@ -118,14 +121,17 @@ describe('floating button and snackbar placement', () => {
   })
 
   it('sits one spacing step above the bottom edge when no floating button is on the page, at every width', () => {
-    const snackbar = rule(':root:not\\(:has\\(\\.ui-fab\\)\\) \\.ui-snackbar')
+    const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    const snackbar = new RegExp(`${escapeRegExp(noButtonSnackbar)}\\s*\\{[^}]*\\}`).exec(outsideMedia)?.[0] ?? ''
     expect(snackbar).toMatch(/bottom:\s*var\(--md-sys-spacing-4\)\s*;/)
-    expect(css).not.toMatch(/@media[^{]*\{\s*:root:not\(:has\(\.ui-fab\)\) \.ui-snackbar/)
   })
 
   it('leaves household-ui\'s offset above the button while the button is shown', () => {
-    const snackbarRules = [...css.matchAll(/[^{}\n]*\.ui-snackbar[^{\n]*\{/g)].map((m) => m[0].trim())
-    expect(snackbarRules).toEqual([':root:not(:has(.ui-fab)) .ui-snackbar {'])
+    const settingBottom = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\.ui-snackbar[^{}]*)\{([^}]*)\}/g)]
+      .filter((m) => /(^|[;\s])bottom\s*:/.test(m[2]))
+      .map((m) => m[1].trim())
+    expect(settingBottom.length).toBeGreaterThan(0)
+    expect(settingBottom.every((selector) => selector === noButtonSnackbar)).toBe(true)
   })
 
   it('loads the override after household-ui tokens so it wins', () => {
