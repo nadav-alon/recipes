@@ -824,6 +824,40 @@ describe('RecipeEditor item picker with no match', () => {
     expect(screen.queryByRole('link', { name: /to the Catalogue$/ })).toBeNull()
   })
 
+  const SAVE_FIRST = 'Save the Recipe first to add this to the Catalogue.'
+
+  it('says to save the Recipe first, in place of the hand-off, in a new Recipe', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Sea salt' } })
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match. ${SAVE_FIRST}`)
+    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+  })
+
+  it('says to save first in the picker and on the card once an Edit has unsaved edits', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    expect(screen.queryByText(SAVE_FIRST)).toBeNull()
+    fireEvent.input(field('Title'), { target: { value: 'Y' } })
+    expect(screen.getByText(SAVE_FIRST)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add Ingredient 1 to Catalogue' })).toBeNull()
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No Items match/)).toHaveTextContent(`No Items match. ${SAVE_FIRST}`)
+    expect(screen.getAllByText(SAVE_FIRST)).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: /Catalogue$/ })).toBeNull()
+  })
+
+  it('says to save first for neither the link nor the line when the Ingredient has no name', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.queryByText(SAVE_FIRST)).toBeNull()
+  })
+
   it('says it without the hand-off for an Ingredient that is already linked', () => {
     const linked = entryOf('beef')
     render(<RecipeEditor store={fakeRecipeStore([linked])} itemsPort={itemsPort()} entry={linked} />)

@@ -211,7 +211,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
                 items={items}
                 position={i + 1}
                 last={i === draft.ingredients.length - 1}
-                catalogueHref={entry && isClean(draft, entry.recipe) ? addToCatalogue(entry, draft.ingredients[i]) : undefined}
+                handOff={handOffFor(entry, draft, draft.ingredients[i])}
                 onChange={(fields) =>
                   change({ ingredients: updated(draft.ingredients, i, fields) })
                 }
@@ -257,14 +257,14 @@ interface IngredientRowProps {
   readonly items: readonly WatchedItem[] | null
   readonly position: number
   readonly last: boolean
-  /** Where the Catalogue's add-Item hand-off for this Ingredient is; absent when it cannot be offered. */
-  readonly catalogueHref?: string
+  /** The Catalogue's add-Item hand-off for this Ingredient; absent when it has no name to hand over. */
+  readonly handOff?: HandOff
   readonly onChange: (fields: Partial<IngredientDraft>) => void
   readonly onMove: (by: -1 | 1) => void
   readonly onRemove: () => void
 }
 
-function IngredientRow({ ingredient, fieldProps, items, position, last, catalogueHref, onChange, onMove, onRemove }: IngredientRowProps) {
+function IngredientRow({ ingredient, fieldProps, items, position, last, handOff, onChange, onMove, onRemove }: IngredientRowProps) {
   const row = `Ingredient ${position}`
   const handOffNoteId = useUniqueId()
   const link = linkStatus(ingredient.link, items)
@@ -329,12 +329,16 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, catalogu
           Unlink
         </Button>
       )}
-      {ingredient.link.kind === 'unlinked' && catalogueHref !== undefined && (
+      {ingredient.link.kind === 'unlinked' && handOff !== undefined && (
         <div class="catalogue-hand-off">
           <p id={handOffNoteId}>Not in the Catalogue yet</p>
-          <CatalogueHandOff href={catalogueHref} aria-label={`Add ${row} to Catalogue`} aria-describedby={handOffNoteId}>
-            Add to Catalogue
-          </CatalogueHandOff>
+          {handOff === 'save-first' ? (
+            <p>{SAVE_FIRST_NOTE}</p>
+          ) : (
+            <CatalogueHandOff href={handOff.href} aria-label={`Add ${row} to Catalogue`} aria-describedby={handOffNoteId}>
+              Add to Catalogue
+            </CatalogueHandOff>
+          )}
         </div>
       )}
       <ul>
@@ -352,21 +356,28 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, catalogu
         />
       </ul>
       {!assumed && (
-        <ItemPicker label={row} name={ingredient.name.trim()} catalogueHref={ingredient.link.kind === 'unlinked' ? catalogueHref : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ link: linkedTo(item.id) })} />
+        <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ link: linkedTo(item.id) })} />
       )}
     </div>
   )
 }
 
+const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'
+
+/** The Catalogue hand-off: a link to its add-Item page, or `'save-first'` where the editor cannot offer it yet. */
+type HandOff = { readonly href: string } | 'save-first'
+
 /**
- * The Catalogue hand-off for an Ingredient of the saved Recipe `entry`, which the return URL names by its
- * position and name there; absent when the row is not one of the saved Ingredients or has no name to hand over.
- * Following it leaves the editor, so it is only offered while the draft has no unsaved edits to lose.
+ * The Catalogue hand-off for an Ingredient of the Recipe being edited; absent when the Ingredient has no name to hand
+ * over. The return URL names the saved Recipe `entry` by the Ingredient's position and name there, and following it
+ * leaves the editor, so the link is only offered while the draft is the saved Recipe, with no unsaved edits to lose.
  */
-function addToCatalogue(entry: RecipeEntry, ingredient: IngredientDraft): string | undefined {
-  const index = ingredient.base === null ? -1 : entry.recipe.ingredients.indexOf(ingredient.base)
+function handOffFor(entry: RecipeEntry | undefined, draft: RecipeDraft, ingredient: IngredientDraft): HandOff | undefined {
   const name = ingredient.name.trim()
-  return index < 0 || name === '' ? undefined : addToCatalogueHref(entry.id, index, name)
+  if (name === '') return undefined
+  if (!entry || !isClean(draft, entry.recipe)) return 'save-first'
+  const index = ingredient.base === null ? -1 : entry.recipe.ingredients.indexOf(ingredient.base)
+  return index < 0 ? undefined : { href: addToCatalogueHref(entry.id, index, name) }
 }
 
 type LinkStatus =
@@ -403,8 +414,8 @@ interface ItemPickerProps {
   readonly label: string
   /** The Ingredient's own name, trimmed; empty while it has none. */
   readonly name: string
-  /** Where the Catalogue's add-Item hand-off for the Ingredient is; absent when it cannot be offered. */
-  readonly catalogueHref?: string
+  /** The Catalogue's add-Item hand-off for the Ingredient; absent when it has none to offer. */
+  readonly handOff?: HandOff
   readonly items: readonly WatchedItem[]
   /** The Item the Ingredient is already linked to, which is not offered again. */
   readonly linked: core.ItemId | null
@@ -414,9 +425,9 @@ interface ItemPickerProps {
 /**
  * A dialog that searches the live Items by name, showing each one's State, and offers each match to link to; it opens
  * with the search filled in with the Ingredient's name (empty, so listing nothing, when it has none) and closes once an
- * Item is picked. When nothing matches it says so and, if the editor can, offers the Catalogue hand-off.
+ * Item is picked. When nothing matches it says so and offers the Catalogue hand-off, or says to save the Recipe first.
  */
-function ItemPicker({ label, name, catalogueHref, items, linked, onPick }: ItemPickerProps) {
+function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const searchId = useUniqueId()
@@ -457,8 +468,10 @@ function ItemPicker({ label, name, catalogueHref, items, linked, onPick }: ItemP
         {needle !== '' && matches.length === 0 && (
           <p>
             No Items match.{' '}
-            {catalogueHref !== undefined && (
-              <CatalogueHandOff href={catalogueHref}>Add {name} to the Catalogue</CatalogueHandOff>
+            {handOff === 'save-first' ? (
+              SAVE_FIRST_NOTE
+            ) : (
+              handOff && <CatalogueHandOff href={handOff.href}>Add {name} to the Catalogue</CatalogueHandOff>
             )}
           </p>
         )}
