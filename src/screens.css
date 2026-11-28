@@ -60,8 +60,8 @@ textarea {
   max-width: 100%;
 }
 
-/* Numbers the Steps and Prep Steps from a counter, so the order shows without adding text to an item.
-   Items are plain, with no minimum height, and the number sits in its own column aligned to the item's first line. */
+/* Numbers the Steps and Prep Steps from a counter, so the order shows without adding text to a step.
+   Each step is a row: the number in its own column, top-aligned with the step's first line, the text keeping its line breaks. */
 .step-list {
   margin: 0;
   padding: 0;

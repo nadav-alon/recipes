@@ -89,7 +89,7 @@ function joinParts(parts: ReadonlyArray<string | number | null | undefined>, sep
   return parts.filter((part) => part !== undefined && part !== null && part !== '').join(separator)
 }
 
-/** Steps in order; the numbers come from a CSS counter (screens.css), so an item's text stays the step alone. */
+/** Steps in order; the numbers come from a CSS counter (screens.css), so a step's `<li>` holds the step alone. */
 function StepList({ steps }: { steps: readonly string[] }) {
   return (
     <ol class="step-list">

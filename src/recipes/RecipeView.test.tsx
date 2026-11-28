@@ -170,6 +170,14 @@ describe('RecipeView sections', () => {
     expect(screen.getAllByRole('listitem').map((el) => el.textContent)).toEqual(['Sift the flour', 'Whisk', 'Fry'])
   })
 
+  it('lists Steps as an ordered list of plain list entries, not ListRows', () => {
+    const { container } = render(
+      <RecipeView recipeId={rid} recipe={recipe({ prepSteps: ['Sift'], steps: ['Fry'] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />,
+    )
+    expect(container.querySelectorAll('ol.step-list')).toHaveLength(2)
+    expect(container.querySelector('.step-list .ui-list-row')).toBeNull()
+  })
+
   it('renders a step saved with a newline with that newline in its text, for the stylesheet to show as a break', () => {
     render(<RecipeView recipeId={rid} recipe={recipe({ steps: ['Boil\nthen simmer'] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
     expect(screen.getByRole('listitem').textContent).toBe('Boil\nthen simmer')
