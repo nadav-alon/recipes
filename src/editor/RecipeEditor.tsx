@@ -173,6 +173,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     <>
       <TopAppBar title={entry ? 'Edit Recipe' : 'New Recipe'}>
         <TopAppBarActions>
+          {entry && <IconButton symbol={Delete} label="Delete Recipe" onClick={softDelete} />}
           <Button type="submit" form={FORM_ID}>
             Save
           </Button>
@@ -232,11 +233,6 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           </fieldset>
           <StepList label="Prep Step" legend="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" legend="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
-          {entry && (
-            <Button variant="text" destructive onClick={softDelete}>
-              Delete Recipe
-            </Button>
-          )}
         </form>
       </TopAppBar>
     </>

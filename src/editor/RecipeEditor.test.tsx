@@ -119,6 +119,21 @@ describe('RecipeEditor Save placement', () => {
   })
 })
 
+describe('RecipeEditor Delete Recipe placement', () => {
+  it('puts Delete Recipe in the top app bar before Save, and not in the form', () => {
+    const entry: RecipeEntry = {
+      id: recipes.recipeId('stew'),
+      recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
+    }
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entry} />)
+    const bar = within(screen.getByRole('banner'))
+    const del = bar.getByRole('button', { name: 'Delete Recipe' })
+    expect(del.nextElementSibling).toBe(bar.getByRole('button', { name: 'Save' }))
+    const form = screen.getByLabelText('Title').closest('form')!
+    expect(within(form).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
+  })
+})
+
 describe('RecipeEditor refused saves', () => {
   it('moves focus to the messages when a save is blocked by no field, then again on the next blocked save', () => {
     render(<RecipeEditor store={fakeRecipeStore([SCHEMA_REFUSED])} itemsPort={itemsPort()} entry={SCHEMA_REFUSED} />)
