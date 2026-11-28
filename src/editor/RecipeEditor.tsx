@@ -15,6 +15,7 @@ import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
 import ArrowDownward from '~icons/material-symbols/arrow-downward'
 import ArrowUpward from '~icons/material-symbols/arrow-upward'
 import Delete from '~icons/material-symbols/delete'
+import { useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
 import { BackButton } from '../shell/BackButton.tsx'
@@ -76,6 +77,7 @@ const FORM_ID = 'recipe-editor-form'
 const isFieldless = (problem: Problem) => problem.field === undefined
 
 export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSaveFailed, onCreated, onDeleted }: RecipeEditorProps) {
+  const online = useOnline()
   const seed = initial ?? entry?.recipe
   const [draft, setDraft] = useState<RecipeDraft>(() => (seed ? draftOf(seed) : emptyDraft()))
   const [failure, setFailure] = useState<string | null>(null)
@@ -149,6 +151,8 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           setRefusals((n) => n + 1)
         })
     }
+    // The snackbar outlives the editor, which `onSaved` may leave at once.
+    if (!online) showSnackbar({ text: SAVED_OFFLINE_MESSAGE })
     onSaved?.()
   }
 
@@ -357,6 +361,9 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
     </div>
   )
 }
+
+/** What a save made while offline says: the store has taken it, and the server will get it later. */
+const SAVED_OFFLINE_MESSAGE = "Saved on this device. It will sync when you're back online."
 
 const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'
 
