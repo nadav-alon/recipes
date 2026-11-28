@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from 'preact'
+import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
@@ -23,6 +23,7 @@ import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
 import { StatePill } from '../recipes/FlagPill.tsx'
 import { BackButton } from '../shell/BackButton.tsx'
+import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
 import { HOME_HREF, addToCatalogueHref, recipeHref } from '../routes.ts'
 import {
   draftOf,
@@ -400,19 +401,6 @@ function linkStatus(link: IngredientLink, items: readonly WatchedItem[] | null):
   const item = items.find((candidate) => candidate.id === link.itemId)
   if (item === undefined) return { kind: 'soft-deleted' }
   return item.deleted ? { kind: 'soft-deleted', item } : { kind: 'live', item }
-}
-
-/** The editor's one Catalogue hand-off: a real link to the Catalogue's add-Item page, themed as a household-ui text button. */
-function CatalogueHandOff({
-  href,
-  children,
-  ...rest
-}: { href: string; children: ComponentChildren } & Pick<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, 'aria-label' | 'aria-describedby'>) {
-  return (
-    <a {...rest} href={href} class="ui-button ui-button--text catalogue-hand-off-link">
-      {children}
-    </a>
-  )
 }
 
 interface ItemPickerProps {

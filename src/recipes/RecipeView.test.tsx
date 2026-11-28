@@ -538,6 +538,12 @@ describe('RecipeView Add to Catalogue', () => {
     expect(href).toBe(addToCatalogueHref(rid, 1, 'Salt'))
     expect(href).toMatch(/^\/home-catalogue\/#\/items\?add=Salt&return=/)
   })
+
+  it('themes the hand-off as the same text-button link the editor uses', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    const link = screen.getByRole('link', { name: 'Add Salt to Catalogue' })
+    expect(link).toHaveClass('ui-button', 'ui-button--text', 'catalogue-hand-off-link')
+  })
 })
 
 describe('RecipeView Want to make', () => {

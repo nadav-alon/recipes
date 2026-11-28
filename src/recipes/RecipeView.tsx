@@ -7,6 +7,7 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
+import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
 import { Switch } from '../shell/Switch.tsx'
 import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
 import { FlagPill, OUT_TEXT, RUNNING_LOW_TEXT, type FlagTone } from './FlagPill.tsx'
@@ -139,9 +140,9 @@ function IngredientLine({
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined ? (
       itemAction('not out', 'Not out', () => onNotOut({ ingredientName: ingredient.name, itemId }))
     ) : itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
-      <a href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
+      <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add to Catalogue
-      </a>
+      </CatalogueHandOff>
     ) : undefined
   return (
     <ListRow
