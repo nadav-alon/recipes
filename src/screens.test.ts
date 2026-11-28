@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync('src/screens.css', 'utf8')
@@ -206,8 +207,8 @@ describe('Home row trailing slot', () => {
 })
 
 describe('Recipe view app bar title', () => {
-  const title = /\.shell-top-bar:has\(\+ \.recipe-view\) \.shell-top-bar__title\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
-  const slots = /\.shell-top-bar:has\(\+ \.recipe-view\) \.shell-top-bar__navigation,\s*\.shell-top-bar:has\(\+ \.recipe-view\) \.shell-top-bar__actions\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+  const title = rule('& \\.shell-top-bar__title')
+  const slots = rule('& \\.shell-top-bar__navigation,\\s*& \\.shell-top-bar__actions')
 
   it('clamps the title to two lines with an ellipsis', () => {
     expect(title).toMatch(/-webkit-line-clamp:\s*2/)
@@ -225,7 +226,11 @@ describe('Recipe view app bar title', () => {
     expect(slots).toMatch(/min-height:\s*4rem/)
   })
 
-  it('applies only to a bar followed by the Recipe view', () => {
-    expect(readFileSync('src/recipes/RecipeView.tsx', 'utf8')).toMatch(/<article class="screen recipe-view">/)
+  it('is scoped to the Recipe view, the one screen that carries the recipe-view class', () => {
+    expect(css).toMatch(/\.shell-top-bar:has\(\+ \.recipe-view\)\s*\{/)
+    const carriers = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
+      .filter((file) => readFileSync(`src/${file}`, 'utf8').includes('recipe-view'))
+    expect(carriers).toEqual([join('recipes', 'RecipeView.tsx')])
   })
 })

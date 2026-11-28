@@ -486,9 +486,17 @@ describe('RecipeView top app bar', () => {
     const title = 'A very long pancake recipe with buttermilk, blueberries and a drizzle of maple syrup'
     render(<RecipeView recipeId={rid} recipe={recipe({ title })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
     expect(screen.getAllByRole('heading', { name: title })).toHaveLength(1)
-    const bodyCopy = screen.getAllByText(title).find((copy) => !screen.getByRole('banner').contains(copy))!
+    const bodyCopy = screen.getAllByText(title).find((copy) => !screen.getByRole('banner').contains(copy))
     expect(bodyCopy).toBeDefined()
+    if (!bodyCopy) return
     expect(bodyCopy.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+})
+
+describe('RecipeView app bar scope', () => {
+  it('renders the Recipe view as the bar\'s next sibling, which the title clamp depends on', () => {
+    render(<RecipeView recipeId={rid} recipe={recipe()} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByRole('banner').nextElementSibling).toHaveClass('recipe-view')
   })
 })
 
