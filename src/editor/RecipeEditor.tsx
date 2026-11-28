@@ -257,7 +257,7 @@ interface IngredientRowProps {
   readonly items: readonly WatchedItem[] | null
   readonly position: number
   readonly last: boolean
-  /** The Catalogue's add-Item hand-off for this Ingredient; absent when it has no name to hand over. */
+  /** The Catalogue's add-Item hand-off for this Ingredient; absent when it has no name to hand over, or is not one of the saved Ingredients. */
   readonly handOff?: HandOff
   readonly onChange: (fields: Partial<IngredientDraft>) => void
   readonly onMove: (by: -1 | 1) => void
@@ -332,7 +332,7 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
       {ingredient.link.kind === 'unlinked' && handOff !== undefined && (
         <div class="catalogue-hand-off">
           <p id={handOffNoteId}>Not in the Catalogue yet</p>
-          {handOff === 'save-first' ? (
+          {handOff.kind === 'save-first' ? (
             <p>{SAVE_FIRST_NOTE}</p>
           ) : (
             <CatalogueHandOff href={handOff.href} aria-label={`Add ${row} to Catalogue`} aria-describedby={handOffNoteId}>
@@ -364,20 +364,21 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
 
 const SAVE_FIRST_NOTE = 'Save the Recipe first to add this to the Catalogue.'
 
-/** The Catalogue hand-off: a link to its add-Item page, or `'save-first'` where the editor cannot offer it yet. */
-type HandOff = { readonly href: string } | 'save-first'
+/** The Catalogue hand-off: a link to its add-Item page, or `save-first` where the editor cannot offer it yet. */
+type HandOff = { readonly kind: 'link'; readonly href: string } | { readonly kind: 'save-first' }
 
 /**
  * The Catalogue hand-off for an Ingredient of the Recipe being edited; absent when the Ingredient has no name to hand
- * over. The return URL names the saved Recipe `entry` by the Ingredient's position and name there, and following it
+ * over, or (defensively: a clean draft holds only saved Ingredients) is not one of the saved Ingredients.
+ * The return URL names the saved Recipe `entry` by the Ingredient's position and name there, and following it
  * leaves the editor, so the link is only offered while the draft is the saved Recipe, with no unsaved edits to lose.
  */
 function handOffFor(entry: RecipeEntry | undefined, draft: RecipeDraft, ingredient: IngredientDraft): HandOff | undefined {
   const name = ingredient.name.trim()
   if (name === '') return undefined
-  if (!entry || !isClean(draft, entry.recipe)) return 'save-first'
+  if (!entry || !isClean(draft, entry.recipe)) return { kind: 'save-first' }
   const index = ingredient.base === null ? -1 : entry.recipe.ingredients.indexOf(ingredient.base)
-  return index < 0 ? undefined : { href: addToCatalogueHref(entry.id, index, name) }
+  return index < 0 ? undefined : { kind: 'link', href: addToCatalogueHref(entry.id, index, name) }
 }
 
 type LinkStatus =
@@ -468,11 +469,8 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
         {needle !== '' && matches.length === 0 && (
           <p>
             No Items match.{' '}
-            {handOff === 'save-first' ? (
-              SAVE_FIRST_NOTE
-            ) : (
-              handOff && <CatalogueHandOff href={handOff.href}>Add {name} to the Catalogue</CatalogueHandOff>
-            )}
+            {handOff?.kind === 'save-first' && SAVE_FIRST_NOTE}
+            {handOff?.kind === 'link' && <CatalogueHandOff href={handOff.href}>Add {name} to the Catalogue</CatalogueHandOff>}
           </p>
         )}
         <ul>
