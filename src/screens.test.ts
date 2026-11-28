@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync('src/screens.css', 'utf8')
@@ -202,5 +203,44 @@ describe('Home row trailing slot', () => {
     expect(rule('\\.trailing-cluster')).toMatch(/display:\s*flex/)
     expect(rule('\\.trailing-cluster')).toMatch(/gap:\s*var\(--md-sys-spacing-2\)/)
     expect(readFileSync('src/home/HomeScreen.tsx', 'utf8')).toMatch(/class="trailing-cluster"/)
+  })
+})
+
+describe('Recipe view body title', () => {
+  it('matches the bar title\'s size, weight and line-height and leaves a gap before the content that follows', () => {
+    const body = rule('\\.recipe-title')
+    expect(body).toMatch(/font-size:\s*var\(--md-sys-typescale-title-size\)/)
+    expect(body).toMatch(/font-weight:\s*400/)
+    expect(body).toMatch(/line-height:\s*var\(--md-sys-typescale-line-height\)/)
+    expect(body).toMatch(/margin:\s*0 0 var\(--md-sys-spacing-3\)/)
+  })
+})
+
+describe('Recipe view app bar title', () => {
+  const title = rule('& \\.shell-top-bar__title')
+  const slots = rule('& \\.shell-top-bar__navigation,\\s*& \\.shell-top-bar__actions')
+
+  it('clamps the title to two lines with an ellipsis', () => {
+    expect(title).toMatch(/-webkit-line-clamp:\s*2/)
+    expect(title).toMatch(/display:\s*-webkit-box/)
+    expect(title).toMatch(/-webkit-box-orient:\s*vertical/)
+    expect(title).toMatch(/overflow:\s*hidden/)
+  })
+
+  it('keeps spacing-2 above the first title line', () => {
+    expect(title).toMatch(/margin-block:\s*var\(--md-sys-spacing-2\)/)
+  })
+
+  it('keeps Back and Edit centred on the top 64dp row of a taller bar', () => {
+    expect(slots).toMatch(/align-self:\s*flex-start/)
+    expect(slots).toMatch(/min-height:\s*4rem/)
+  })
+
+  it('is scoped to the Recipe view, the one screen that carries the recipe-view class', () => {
+    expect(css).toMatch(/\.shell-top-bar:has\(\+ \.recipe-view\)\s*\{/)
+    const carriers = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
+      .filter((file) => readFileSync(`src/${file}`, 'utf8').includes('recipe-view'))
+    expect(carriers).toEqual([join('recipes', 'RecipeView.tsx')])
   })
 })
