@@ -125,12 +125,6 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
       found.push({ message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
   })
-  draft.prepSteps.forEach((step, i) => {
-    if (step.text.trim() === '') found.push({ message: `Prep Step ${i + 1} is empty.`, field: fieldId.prepStep(step) })
-  })
-  draft.steps.forEach((step, i) => {
-    if (step.text.trim() === '') found.push({ message: `Step ${i + 1} is empty.`, field: fieldId.step(step) })
-  })
   return found
 }
 

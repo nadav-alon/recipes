@@ -831,14 +831,20 @@ describe('RecipeEditor validation in place', () => {
     expect(field('Ingredient 1 name')).not.toBeInvalid()
   })
 
-  it('marks and focuses an empty Step', () => {
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+  it('saves a Recipe whose trailing Step is blank with the remaining Steps', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
     fireEvent.input(field('Title'), { target: { value: 'Soup' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    fireEvent.input(field('Step 1 text'), { target: { value: 'Boil' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Prep Step' }))
     save()
 
-    expect(field('Step 1 text')).toBeInvalid()
-    expect(field('Step 1 text')).toHaveFocus()
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(stored(store)[0].recipe.steps).toEqual(['Boil'])
+    expect(stored(store)[0].recipe.prepSteps).toEqual([])
   })
 
   it('focuses the first field with a problem, scrolling to it', () => {
