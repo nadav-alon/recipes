@@ -117,6 +117,17 @@ describe('floating button and snackbar placement', () => {
     expect(root).toMatch(/--shell-rail-width:\s*0(rem)?\s*;/)
   })
 
+  it('sits one spacing step above the bottom edge when no floating button is on the page, at every width', () => {
+    const snackbar = rule(':root:not\\(:has\\(\\.ui-fab\\)\\) \\.ui-snackbar')
+    expect(snackbar).toMatch(/bottom:\s*var\(--md-sys-spacing-4\)\s*;/)
+    expect(css).not.toMatch(/@media[^{]*\{\s*:root:not\(:has\(\.ui-fab\)\) \.ui-snackbar/)
+  })
+
+  it('leaves household-ui\'s offset above the button while the button is shown', () => {
+    const snackbarRules = [...css.matchAll(/[^{}\n]*\.ui-snackbar[^{\n]*\{/g)].map((m) => m[0].trim())
+    expect(snackbarRules).toEqual([':root:not(:has(.ui-fab)) .ui-snackbar {'])
+  })
+
   it('loads the override after household-ui tokens so it wins', () => {
     const entrySource = readFileSync('src/main.tsx', 'utf8')
     const tokens = entrySource.indexOf('household-ui/ui/tokens.css')

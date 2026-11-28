@@ -26,6 +26,12 @@
   --shell-rail-width: 0rem;
 }
 
+/* household-ui's snackbar always clears the floating button's height. Where no button is on the page (every screen but Home
+   below 45rem) it sits one spacing step above the bottom edge instead; with the button shown it keeps household-ui's offset. */
+:root:not(:has(.ui-fab)) .ui-snackbar {
+  bottom: var(--md-sys-spacing-4);
+}
+
 /* Room under the last row for the floating New Recipe button, which only the narrow layout has: from 45rem it is a bar action. */
 @media not all and (min-width: 45rem) {
   .screen {
