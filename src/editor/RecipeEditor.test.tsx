@@ -372,7 +372,7 @@ describe('RecipeEditor validation', () => {
     fireEvent.change(screen.getByLabelText('Ingredient 1 unit'), { target: { value: 'g' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(summary().getByRole('alert')).toHaveTextContent('Ingredient 1: a unit needs a quantity.')
+    expect(summary().getByRole('alert')).toHaveTextContent('A unit needs a quantity.')
     expect(onSaved).not.toHaveBeenCalled()
 
     fireEvent.input(screen.getByLabelText('Ingredient 1 quantity'), { target: { value: '5' } })
@@ -824,7 +824,7 @@ describe('RecipeEditor validation in place', () => {
     expect(field('Title')).toHaveAccessibleDescription('Give the Recipe a title.')
     expect(field('Servings')).toHaveAccessibleDescription('Servings must be a whole number above zero.')
     expect(field('Ingredient 1 quantity')).toBeInvalid()
-    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Ingredient 1: the quantity must be a number above zero.')
+    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a number above zero.')
     expect(field('Ingredient 1 name')).not.toBeInvalid()
   })
 

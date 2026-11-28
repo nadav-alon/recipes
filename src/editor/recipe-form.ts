@@ -115,15 +115,14 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   if (servings !== '' && !(Number.isInteger(Number(servings)) && Number(servings) > 0)) {
     found.push({ message: 'Servings must be a whole number above zero.', field: fieldId.servings })
   }
-  draft.ingredients.forEach((ingredient, i) => {
-    const row = `Ingredient ${i + 1}`
+  draft.ingredients.forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
-    if (ingredient.name.trim() === '') found.push({ message: `${row} needs a name.`, field: fieldId.ingredient(ingredient, 'name') })
+    if (ingredient.name.trim() === '') found.push({ message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') })
     if (quantity !== '' && !isPositiveDecimal(quantity)) {
-      found.push({ message: `${row}: the quantity must be a number above zero.`, field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
     if (ingredient.unit !== '' && quantity === '') {
-      found.push({ message: `${row}: a unit needs a quantity.`, field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
   })
   draft.prepSteps.forEach((step, i) => {
