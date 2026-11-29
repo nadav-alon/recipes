@@ -419,6 +419,15 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out'])
   })
 
+  it('replaces the "marked as out" Undo with a "marked as not out" message once the Item is not out', async () => {
+    const port = fakeItemsPort([watched('enough')])
+    renderWith(port, flour)
+    await click(actuallyOut())
+    await click(notOut())
+    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
+    expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
+  })
+
   it('leaves a newer State alone when Undo is pressed after the Item is no longer out', async () => {
     const port = fakeItemsPort([watched('enough')])
     renderWith(port, flour)
