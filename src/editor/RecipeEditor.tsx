@@ -8,6 +8,7 @@ import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextArea } from 'household-ui/ui/TextArea.tsx'
@@ -414,6 +415,13 @@ function CatalogueHandOff({
   )
 }
 
+/** An Item's State as the Recipe view's pill: "Out" and "Running low" are shown, and an `enough` Item shows none. */
+function StatePill({ state }: { state: core.State }) {
+  if (state === 'out') return <span class="pill ingredient-flag ingredient-flag--missing">Out</span>
+  if (state === 'running low') return <span class="pill ingredient-flag ingredient-flag--running-low">Running low</span>
+  return null
+}
+
 interface ItemPickerProps {
   /** The Ingredient's row label, as in "Ingredient 2". */
   readonly label: string
@@ -459,12 +467,11 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
         Choose Item
       </Button>
       <Dialog open={open} title={`Choose an Item for ${name === '' ? label : name}`} onClose={close} closable>
-        <TextField
+        <SearchBar
           id={searchId}
           label="Search Items"
-          type="search"
           value={query}
-          onInput={(e) => setQuery(e.currentTarget.value)}
+          onChange={setQuery}
           // The dialog sits inside the Recipe's form, where Enter would otherwise save it.
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.preventDefault()
@@ -482,7 +489,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
             <ListRow
               key={item.id}
               headline={item.name}
-              supporting={item.state}
+              trailing={<StatePill state={item.state} />}
               onActivate={() => {
                 onPick(item)
                 close()

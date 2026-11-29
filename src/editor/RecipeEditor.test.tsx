@@ -558,14 +558,16 @@ describe('RecipeEditor linking an Ingredient to an Item', () => {
     expect(screen.getByRole('dialog', { name: 'Choose an Item for Milk' })).toBeInTheDocument()
     expect(search()).toHaveFocus()
     expect(search()).toHaveValue('Milk')
-    expect(screen.getAllByRole('button', { name: /^(Milk|Oat milk) / })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^(Milk|Oat milk)$/ })).toHaveLength(2)
     fireEvent.input(search(), { target: { value: 'MILK' } })
-    expect(screen.getAllByRole('button', { name: /^(Milk|Oat milk) / }).map((b) => b.textContent)).toEqual([
-      'Milkrunning low',
-      'Oat milkenough',
-    ])
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getAllByRole('button', { name: /^(Milk|Oat milk)$/ }).map((b) => b.closest('li')?.textContent)).toEqual(['MilkRunning low', 'Oat milk'])
+    expect(dialog.getByText('Running low')).toHaveClass('pill', 'ingredient-flag', 'ingredient-flag--running-low')
+    fireEvent.input(search(), { target: { value: 'flour' } })
+    expect(dialog.getByText('Out')).toHaveClass('pill', 'ingredient-flag', 'ingredient-flag--missing')
+    fireEvent.input(search(), { target: { value: 'MILK' } })
 
-    fireEvent.click(pickerRow('Oat milk enough'))
+    fireEvent.click(pickerRow('Oat milk'))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('Linked to Oat milk (enough)')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -720,7 +722,7 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     fireEvent.click(screen.getByLabelText('Ingredient 2 assumed'))
     openPicker('Ingredient 2')
     fireEvent.input(search(), { target: { value: 'flour' } })
-    fireEvent.click(pickerRow('Flour out'))
+    fireEvent.click(pickerRow('Flour'))
     expect(screen.getByText(/^Linked to Flour/)).toBeTruthy()
 
     expect((await save(store, onSaved))[1]).toEqual({ name: 'Water', itemId: 'flour' })
@@ -746,7 +748,7 @@ describe('RecipeEditor Ingredients linked to a soft-deleted Item', () => {
 
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'milk' } })
-    fireEvent.click(pickerRow('Milk running low'))
+    fireEvent.click(pickerRow('Milk'))
     expect(screen.queryByText(says)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
@@ -802,6 +804,19 @@ describe('RecipeEditor step textareas', () => {
     )
     for (const name of ['Prep Step 1 text', 'Step 1 text', 'Step 2 text']) expect(field(name).closest('.step-row')).not.toBeNull()
     expect(field('Notes').closest('.step-row')).toBeNull()
+  })
+})
+
+describe('RecipeEditor item picker search bar', () => {
+  it('empties the search with the themed Clear search button, not the native cancel button', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Milk' } })
+    openPicker('Ingredient 1')
+    expect(search()).toHaveValue('Milk')
+    expect(search()).toHaveClass('ui-search-bar__input')
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear search' }))
+    expect(search()).toHaveValue('')
   })
 })
 
