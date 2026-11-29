@@ -105,6 +105,7 @@ describe('RecipeView ingredients', () => {
       <RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Old', itemId: id('gone') }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />,
     )
     expect(within(line('Old')).getByText('Deleted in the Catalogue')).toHaveClass('ingredient-flag--missing')
+    expect(line('Old')).not.toHaveTextContent('gone')
   })
 
   it('sets the flag apart from the amount and prep note', () => {
