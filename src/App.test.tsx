@@ -5,7 +5,7 @@ import { core, recipes } from 'data-platform'
 import { App } from './App.tsx'
 import { fakeItemsPort } from './items/fake-items-port.ts'
 import { fakeRecipeStore } from './recipes/fake-recipe-store.ts'
-import type { RecipeEntry } from './recipes/recipe-store.ts'
+import type { Recipe, RecipeEntry } from './recipes/recipe-store.ts'
 import { catalogueReturnHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, recipeHref } from './routes.ts'
 import { ConnectivityProvider } from './connectivity/connectivity.tsx'
 import { fakeConnectivity } from './connectivity/fake-connectivity.ts'
@@ -576,6 +576,19 @@ describe('App returning from the Catalogue', () => {
     expect(location.search).toBe('')
   })
 
+  it('drops the Bought tick of the linked Ingredient when no Unlinked Ingredient of that name remains', async () => {
+    const s = fakeRecipeStore([{ id: r1, recipe: { title: 'Omelette', ingredients: [{ name: 'Chive' }], prepSteps: [], steps: ['Whisk'], wanted: true, boughtIngredients: { Chive: true } } }])
+    history.replaceState(null, '', `${location.pathname}?itemId=chives`)
+    location.hash = catalogueReturnHref(r1, 0, 'Chive')
+    render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
+
+    await waitFor(() => expect(location.hash).toBe(recipeHref(r1)))
+    let recipe: Recipe | undefined
+    s.watch((e) => (recipe = e[0]?.recipe))()
+    expect(recipe?.ingredients).toEqual([{ name: 'Chive', itemId: 'chives' }])
+    expect(recipe?.boughtIngredients).toBeUndefined()
+  })
+
   it('clears the returned Item id when the Recipe does not exist, and says which Item was not linked', async () => {
     history.replaceState(null, '', `${location.pathname}?itemId=new-item`)
     location.hash = catalogueReturnHref(recipes.recipeId('gone'), 0, 'Chive')
@@ -590,7 +603,7 @@ describe('App returning from the Catalogue', () => {
 
   it('keeps the Item id in the URL and names the Item when the save is refused', async () => {
     const s = unlinked()
-    vi.spyOn(s, 'update').mockRejectedValue(new Error('offline'))
+    vi.spyOn(s, 'linkIngredient').mockRejectedValue(new Error('offline'))
     history.replaceState(null, '', `${location.pathname}?itemId=chives`)
     location.hash = catalogueReturnHref(r1, 2, 'Chive')
     render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)

@@ -13,8 +13,7 @@ import { BackButton } from './shell/BackButton.tsx'
 import { RecipeEditor, type RecipeEditorProps } from './editor/RecipeEditor.tsx'
 import { HomeScreen } from './home/HomeScreen.tsx'
 import { RecipeView } from './recipes/RecipeView.tsx'
-import type { Recipe, RecipeEntry, RecipeId, RecipeStore } from './recipes/recipe-store.ts'
-import { linkUnlinkedIngredient } from './recipes/link-ingredient.ts'
+import { IngredientNotLinkableError, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipes/recipe-store.ts'
 import { editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, navigate, navigateInPlace, recipeHref, replaceRoutes, returnTo, useRoute } from './routes.ts'
 
 export interface AppProps {
@@ -232,7 +231,7 @@ function RecipeNotFound() {
 
 /**
  * Where the Catalogue's add-Item hand-off returns to, for the Ingredient called `name` at `ingredientIndex`.
- * A returned `itemId` links that Ingredient to the Item and saves the Recipe, provided the line there is still
+ * A returned `itemId` links that Ingredient to the Item through the store's `linkIngredient`, provided the line there is still
  * that Unlinked, non-Assumed Ingredient; without an id nothing changes and the user is told nothing was added.
  * A linked Item is named in a snackbar from the watched Items, read once when the save resolves, and called
  * "the new Item" if they do not know it by then. The `itemId` leaves the URL once it
@@ -277,15 +276,16 @@ function CatalogueReturnScreen({
       setNotice(`The Catalogue added the Item ${itemId}, but it was not linked: ${why}`)
     }
     if (entry === undefined) return unlinked('this Recipe does not exist.')
-    const recipe = linkUnlinkedIngredient(entry.recipe, ingredientIndex, name, core.itemId(itemId))
-    if (recipe === undefined) return unlinked(`the Recipe has changed, and ${name} is no longer an Unlinked Ingredient there.`)
-    recipeStore.update(id, recipe).then(
+    recipeStore.linkIngredient(id, { position: ingredientIndex, name }, core.itemId(itemId)).then(
       () => {
         clearItemId()
         navigateInPlace(recipeHref(id))
         showSnackbar({ text: `${name} linked to ${itemNames.current.get(core.itemId(itemId)) ?? 'the new Item'}` })
       },
-      (error: Error) => setNotice(`The Catalogue added the Item ${itemId}, but it could not be linked: ${error.message}`),
+      (error: Error) =>
+        error instanceof IngredientNotLinkableError
+          ? unlinked(`the Recipe has changed, and ${name} is no longer an Unlinked Ingredient there.`)
+          : setNotice(`The Catalogue added the Item ${itemId}, but it could not be linked: ${error.message}`),
     )
   }, [entries, entry, back.href, id, ingredientIndex, name, recipeStore])
 
