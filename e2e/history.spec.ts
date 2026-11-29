@@ -18,3 +18,19 @@ test('Back from Edit with unsaved changes shows the leave guard and stays', asyn
   expect(hashOf(page)).toBe('#/recipes/pasta-pomodoro/edit')
   await expect(page.getByLabel('Title')).toHaveValue('Pasta pomodoro, changed')
 })
+
+
+test('Back after the Catalogue-return link lands on the Recipe once', async ({ page }) => {
+  await openSignedIn(page, '#/recipes/pasta-pomodoro')
+  // The Catalogue is another app; a page of this origin that is not the app stands in for it.
+  await page.goto('./manifest.webmanifest')
+  // The local kit keeps the sign-in in memory, so coming back to the app asks for it again.
+  await openSignedIn(page, '#/recipes/pasta-pomodoro/ingredients/0/Pasta')
+  await expect(page.getByRole('heading', { name: 'Pasta pomodoro' })).toBeVisible()
+  expect(hashOf(page)).toBe('#/recipes/pasta-pomodoro')
+  // The blank page the tab opened on, the Recipe, the Catalogue's stand-in, and the Recipe the link returned to.
+  expect(await page.evaluate(() => history.length)).toBe(4)
+
+  await page.goBack()
+  expect(new URL(page.url()).pathname).toBe('/recipes/manifest.webmanifest')
+})

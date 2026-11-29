@@ -5,8 +5,13 @@ export async function openSignedIn(page: Page, hash = '#/'): Promise<void> {
   await page.goto(`./${hash}`)
   const popup = page.waitForEvent('popup')
   await page.getByRole('button', { name: /google/i }).click()
-  await (await popup).locator('.js-reuse-account').click()
-  await page.getByRole('heading', { name: /recipes/i }).first().waitFor()
+  // Firebase Auth hears the popup's result through a hidden iframe it adds on the click; a result sent before that iframe has loaded is lost.
+  const handler = await (await page.locator('iframe').first().elementHandle())!.contentFrame()
+  await handler!.waitForLoadState('load')
+  const signIn = await popup
+  await signIn.waitForLoadState('load')
+  await signIn.locator('.js-reuse-account').click()
+  await page.getByRole('button', { name: /google/i }).waitFor({ state: 'detached' })
 }
 
 /** The history entry the page is on, as the hash the app routes by. */
