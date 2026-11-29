@@ -116,9 +116,9 @@ function quantityText(quantity: number): string {
   const rest = quantity - whole
   for (const denominator of FRACTION_DENOMINATORS) {
     const numerator = Math.round(rest * denominator)
-    if (numerator > 0 && numerator < denominator && parseQuantity(`${numerator}/${denominator}`) === rest) {
-      return whole === 0 ? `${numerator}/${denominator}` : `${whole} ${numerator}/${denominator}`
-    }
+    if (numerator <= 0 || numerator >= denominator) continue
+    const text = whole === 0 ? `${numerator}/${denominator}` : `${whole} ${numerator}/${denominator}`
+    if (parseQuantity(text) === quantity) return text
   }
   return String(quantity)
 }
