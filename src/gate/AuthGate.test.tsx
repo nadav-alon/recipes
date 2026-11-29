@@ -259,6 +259,8 @@ describe('AuthGate account', () => {
     expect(screen.getByText('a@example.com')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(mocks.signOut).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     mocks.listener!(null)
     expect(await screen.findByRole('button', { name: /sign in with google/i })).toBeInTheDocument()
   })
