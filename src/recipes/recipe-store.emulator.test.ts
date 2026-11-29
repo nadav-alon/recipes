@@ -195,6 +195,34 @@ describe('firestoreRecipeStore', () => {
       expect((await recipeWhen((r) => r.title === 'Stale again')).wanted).toBeUndefined()
     })
 
+    it('is not overwritten in boughtIngredients by an update from a copy made before a tick', async () => {
+      const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt' }] })
+      await waitForPendingWrites(alice)
+      await store.setWanted(id, true)
+      const stale = await recipeWhen((r) => r.wanted === true)
+
+      await setIngredientBought(alice, id, 'Salt', true)
+      await recipeWhen((r) => r.boughtIngredients?.Salt === true)
+      await store.update(id, { ...stale, title: 'Saved from the editor' })
+      const saved = await recipeWhen((r) => r.title === 'Saved from the editor')
+      expect(saved.boughtIngredients).toEqual({ Salt: true })
+    })
+
+    it('lets an update from a copy that still carries boughtIngredients succeed once the Recipe is not Wanted', async () => {
+      const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt' }] })
+      await waitForPendingWrites(alice)
+      await store.setWanted(id, true)
+      await recipeWhen((r) => r.wanted === true)
+      await setIngredientBought(alice, id, 'Salt', true)
+      const stale = await recipeWhen((r) => r.boughtIngredients?.Salt === true)
+
+      await store.setWanted(id, false)
+      await recipeWhen((r) => r.wanted === undefined)
+      await store.update(id, { ...stale, title: 'Saved after un-Wanting' })
+      const saved = await recipeWhen((r) => r.title === 'Saved after un-Wanting')
+      expect(saved.boughtIngredients).toBeUndefined()
+    })
+
     it('marks a Recipe Wanted and, marking it not Wanted, clears boughtIngredients', async () => {
       const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt' }] })
       await waitForPendingWrites(alice)

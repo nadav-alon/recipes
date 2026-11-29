@@ -50,8 +50,8 @@ export interface RecipeStore {
 
   /**
    * Replaces the Recipe stored under `id`; fields the schema knows that `recipe` lacks are removed. Whether the
-   * Recipe is soft-deleted, and whether it is Wanted, are left as they were: `setWanted` is the only writer of `wanted`,
-   * so a save from a stale copy cannot un-mark or re-mark it. Ingredients are replaced whole. Rejects with `InvalidRecipeError` before any write.
+   * Recipe is soft-deleted, whether it is Wanted, and which Ingredients are bought, are left as they were: `setWanted` is the
+   * only writer of `wanted` and `setIngredientBought` of `boughtIngredients`, so a save from a stale copy cannot undo them. Ingredients are replaced whole. Rejects with `InvalidRecipeError` before any write.
    */
   update(id: RecipeId, recipe: Recipe): Promise<void>
 
@@ -84,6 +84,12 @@ export function validatedFields(recipe: Recipe): Recipe {
   return fields
 }
 
+/** What `update` carries: `recipe` without `wanted` and `boughtIngredients`, which other writers own, checked against the schema. Dropping them first keeps a stale copy that still carries them from being refused. */
+export function validatedEditFields(recipe: Recipe): Recipe {
+  const { wanted: _wanted, boughtIngredients: _bought, ...edited } = recipe
+  return validatedFields(edited)
+}
+
 function withoutUndefined<T>(value: T): T {
   if (Array.isArray(value)) return value.map(withoutUndefined) as T
   if (value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
@@ -96,8 +102,10 @@ function withoutUndefined<T>(value: T): T {
   return value
 }
 
-/** Every field the schema knows, bar `deletedAt` and `wanted`, which `update` never writes; it removes those a Recipe lacks. */
-const SCHEMA_FIELDS = Object.keys(recipes.recipeSchema.shape).filter((f) => f !== 'deletedAt' && f !== 'wanted')
+/** Every field the schema knows, bar those other writers own (`deletedAt`, `wanted`, `boughtIngredients`), which `update` never writes or removes; it removes the rest a Recipe lacks. */
+const SCHEMA_FIELDS = Object.keys(recipes.recipeSchema.shape).filter(
+  (f) => f !== 'deletedAt' && f !== 'wanted' && f !== 'boughtIngredients',
+)
 
 export function firestoreRecipeStore(db: Firestore): RecipeStore {
   const recipesCollection = collection(db, recipes.RECIPES_COLLECTION)
@@ -127,7 +135,7 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
     },
 
     async update(id, recipe) {
-      const { wanted: _wanted, ...fields } = validatedFields(recipe)
+      const fields = validatedEditFields(recipe)
       const removed = Object.fromEntries(SCHEMA_FIELDS.filter((f) => !(f in fields)).map((f) => [f, deleteField()]))
       await updateDoc(doc(recipesCollection, id), { ...fields, ...removed })
     },
