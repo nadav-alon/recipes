@@ -87,17 +87,17 @@ export function isClean(draft: RecipeDraft, recipe?: Recipe): boolean {
   return withoutKeys(draft) === withoutKeys(recipe ? draftOf(recipe) : emptyDraft())
 }
 
-const FRACTION = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/
+const FRACTION_OR_MIXED_NUMBER = /^(?:(?<whole>\d+)\s+)?(?<numerator>\d+)\/(?<denominator>\d+)$/
 
 /**
  * The number a quantity's text stands for: plain decimal text (no exponent, hex or `Infinity`), a
  * fraction (`1/2`) or a mixed number (`1 1/2`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
  */
 function parseQuantity(text: string): number | undefined {
-  const fraction = FRACTION.exec(text)
-  if (fraction && (Number(fraction[2]) === 0 || Number(fraction[3]) === 0)) return undefined
+  const fraction = FRACTION_OR_MIXED_NUMBER.exec(text)?.groups
+  if (fraction && (Number(fraction.numerator) === 0 || Number(fraction.denominator) === 0)) return undefined
   const value = fraction
-    ? Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3])
+    ? Number(fraction.whole ?? 0) + Number(fraction.numerator) / Number(fraction.denominator)
     : /^\d+(\.\d+)?$/.test(text)
       ? Number(text)
       : undefined
