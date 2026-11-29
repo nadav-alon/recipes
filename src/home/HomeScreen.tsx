@@ -73,15 +73,14 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
           <p role="status">No Recipe matches “{query.trim()}”.</p>
         ) : (
           <>
-            <Section title="Makeable" items={items} list={sections.makeable} empty={emptyText('Nothing is makeable from what is at home right now.')} />
+            <Section title="Makeable" list={sections.makeable} empty={emptyText('Nothing is makeable from what is at home right now.')} />
             <Section
-              items={items}
               title="Almost makeable"
               list={sections.almostMakeable}
               empty={emptyText('No Recipe is only one or two Ingredients short.')}
-              showMissing
+              missingItems={items}
             />
-            <Section title="Other Recipes" items={items} list={sections.other} empty={emptyText('No other Recipes.')} showMissing />
+            <Section title="Other Recipes" list={sections.other} empty={emptyText('No other Recipes.')} missingItems={items} />
           </>
         )}
       </main>
@@ -91,14 +90,14 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
 
 interface SectionProps {
   title: string
-  items: ItemsById
   list: ClassifiedEntry[]
   /** What the section says when `list` is empty. */
   empty: string
-  showMissing?: boolean
+  /** Present on the sections that list what is Missing; the Items name what each Missing Ingredient is linked to. */
+  missingItems?: ItemsById
 }
 
-function Section({ title, items, list, empty, showMissing = false }: SectionProps) {
+function Section({ title, list, empty, missingItems }: SectionProps) {
   const headingId = `home-${title.replace(/ /g, '-')}`
   return (
     <section aria-labelledby={headingId}>
@@ -111,7 +110,7 @@ function Section({ title, items, list, empty, showMissing = false }: SectionProp
             <ListRow
               key={entry.id}
               headline={entry.recipe.title}
-              supporting={showMissing ? missingLabel(classification, items) : undefined}
+              supporting={missingItems ? missingLabel(classification, missingItems) : undefined}
               trailing={
                 <span class="trailing-cluster">
                   {isWanted(entry.recipe) && <span class="pill wanted-tag">Want to make</span>}
