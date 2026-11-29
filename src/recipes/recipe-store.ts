@@ -70,11 +70,15 @@ export interface RecipeStore {
   setWanted(id: RecipeId, wanted: boolean): Promise<void>
 }
 
+function issueReasons(issues: readonly { path: readonly PropertyKey[]; message: string }[]): string[] {
+  return issues.map((i) => `${i.path.join('.') || 'recipe'}: ${i.message}`)
+}
+
 /** Checks `recipe` against data-platform's schema and returns it without `undefined` fields, which Firestore refuses. */
 export function validatedRecipe(recipe: Recipe): Recipe {
   const result = recipes.recipeSchema.safeParse(recipe)
   if (!result.success) {
-    throw new InvalidRecipeError(result.error.issues.map((i) => `${i.path.join('.') || 'recipe'}: ${i.message}`))
+    throw new InvalidRecipeError(issueReasons(result.error.issues))
   }
   return withoutUndefined(result.data)
 }
@@ -109,10 +113,9 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
         (snapshot) => {
           const entries: RecipeEntry[] = []
           for (const doc of snapshot.docs) {
-            const parsed = recipes.recipeSchema.safeParse(doc.data())
+            const parsed = recipes.recipeSchema.safeParse(doc.data({ serverTimestamps: 'estimate' }))
             if (!parsed.success) {
-              const reasons = parsed.error.issues.map((i) => `${i.path.join('.') || 'recipe'}: ${i.message}`).join('; ')
-              console.warn(`Skipping invalid Recipe ${doc.id}: ${reasons}`)
+              console.warn(`Skipping invalid Recipe ${doc.id}: ${issueReasons(parsed.error.issues).join('; ')}`)
               continue
             }
             const recipe = parsed.data

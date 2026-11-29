@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { disableNetwork, doc, getDoc, waitForPendingWrites, type Firestore } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { core } from 'data-platform'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { core, recipes } from 'data-platform'
 import { setIngredientBought } from 'data-platform/client'
 import { startEmulator, type Emulator } from '../test/emulator.ts'
 import { firestoreRecipeStore, InvalidRecipeError, type Recipe, type RecipeEntry, type RecipeStore } from './recipe-store.ts'
@@ -27,6 +27,8 @@ describe('firestoreRecipeStore', () => {
     alice = emulator.client('alice')
     store = firestoreRecipeStore(alice)
   })
+
+  afterEach(() => vi.restoreAllMocks())
 
   const current = (): Promise<readonly RecipeEntry[]> =>
     new Promise((resolve) => {
@@ -55,7 +57,18 @@ describe('firestoreRecipeStore', () => {
 
       expect(entries.map((e) => e.id)).toEqual(['pancakes'])
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('broken'))
-      warn.mockRestore()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('ingredients'))
+    })
+
+    it('does not warn about a Recipe soft-deleted while its write is still pending', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      await emulator.seed('recipes/pancakes', pancakes)
+      await current()
+      await disableNetwork(alice)
+      void store.softDelete(recipes.recipeId('pancakes'))
+
+      expect(await current()).toEqual([])
+      expect(warn).not.toHaveBeenCalled()
     })
 
     it('reports an empty list when there are no Recipes', async () => {
