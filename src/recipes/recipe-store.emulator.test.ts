@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { core, recipes } from 'data-platform'
 import { setIngredientBought } from 'data-platform/client'
 import { startEmulator, type Emulator } from '../test/emulator.ts'
-import { firestoreRecipeStore, InvalidRecipeError, type Recipe, type RecipeEntry, type RecipeStore } from './recipe-store.ts'
+import { firestoreRecipeStore, IngredientNotLinkableError, InvalidRecipeError, type Recipe, type RecipeEntry, type RecipeStore } from './recipe-store.ts'
 
 const pancakes: Recipe = {
   title: 'Pancakes',
@@ -192,6 +192,41 @@ describe('firestoreRecipeStore', () => {
       await store.update(id, { ...pancakes, title: 'Renamed' })
 
       expect(await current()).toEqual([])
+    })
+  })
+
+  describe('linkIngredient', () => {
+    const recipeWhen = (ready: (recipe: Recipe) => boolean): Promise<Recipe> =>
+      new Promise((resolve) => {
+        const stop = store.watch((entries) => {
+          const recipe = entries[0]?.recipe
+          if (recipe !== undefined && ready(recipe)) {
+            stop()
+            resolve(recipe)
+          }
+        })
+      })
+
+    it('links the Ingredient and drops the Bought mark of a name with no Unlinked Ingredient left', async () => {
+      const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt' }] })
+      await waitForPendingWrites(alice)
+      await store.setWanted(id, true)
+      await recipeWhen((r) => r.wanted === true)
+      await setIngredientBought(alice, id, 'Salt', true)
+      await recipeWhen((r) => r.boughtIngredients?.Salt === true)
+
+      await store.linkIngredient(id, { position: 0, name: 'Salt' }, core.itemId('salt'))
+      const saved = await recipeWhen((r) => r.ingredients[0]?.itemId === 'salt')
+      expect(saved.boughtIngredients ?? {}).toEqual({})
+      expect(saved.wanted).toBe(true)
+    })
+
+    it('rejects with IngredientNotLinkableError when the line is no longer that Unlinked Ingredient, and for a Recipe that does not exist', async () => {
+      const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt', assumed: true }] })
+      await waitForPendingWrites(alice)
+
+      await expect(store.linkIngredient(id, { position: 0, name: 'Salt' }, core.itemId('salt'))).rejects.toBeInstanceOf(IngredientNotLinkableError)
+      await expect(store.linkIngredient(recipes.recipeId('gone'), { position: 0, name: 'Salt' }, core.itemId('salt'))).rejects.toBeInstanceOf(IngredientNotLinkableError)
     })
   })
 

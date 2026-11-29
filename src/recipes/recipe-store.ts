@@ -1,6 +1,6 @@
 import { collection, deleteField, doc, FieldPath, onSnapshot, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore'
-import { recipes } from 'data-platform'
-import { setRecipeWanted } from 'data-platform/client'
+import { recipes, type core } from 'data-platform'
+import { linkIngredientToItem, setRecipeWanted } from 'data-platform/client'
 
 export type Recipe = recipes.Recipe
 export type RecipeId = recipes.RecipeId
@@ -19,6 +19,14 @@ export class InvalidRecipeError extends Error {
     super(`Invalid Recipe: ${issues.join('; ')}`)
     this.name = 'InvalidRecipeError'
     this.issues = issues
+  }
+}
+
+/** An Ingredient link refused because the Recipe is gone or the line is no longer the Unlinked Ingredient the caller saw; nothing was written. */
+export class IngredientNotLinkableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'IngredientNotLinkableError'
   }
 }
 
@@ -58,6 +66,15 @@ export interface RecipeStore {
    * Ingredients are replaced whole. Rejects with `InvalidRecipeError` before any write.
    */
   update(id: RecipeId, recipe: Recipe): Promise<void>
+
+  /**
+   * Links the Ingredient of the live Recipe `id` that the caller saw at `seen.position` under `seen.name` to the Item
+   * `itemId`, writing only the Ingredients, and drops that name's Bought mark when no Unlinked Ingredient of that name
+   * remains. Rejects with `IngredientNotLinkableError`, writing nothing, when the Recipe does not exist or is
+   * soft-deleted, or when that position no longer holds an Unlinked, non-Assumed Ingredient of that name. Any other
+   * rejection is a failed read or write.
+   */
+  linkIngredient(id: RecipeId, seen: { readonly position: number; readonly name: string }, itemId: core.ItemId): Promise<void>
 
   /** Sets `deletedAt` on the Recipe, which stops it being listed. The document is kept, never hard-deleted. */
   softDelete(id: RecipeId): Promise<void>
@@ -165,6 +182,16 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
       if (pruned !== undefined) pairs.push([new FieldPath('boughtIngredients', pruned), deleteField()])
       const [[first, firstValue], ...rest] = pairs as [[string | FieldPath, unknown], ...[string | FieldPath, unknown][]]
       await updateDoc(doc(recipesCollection, id), first, firstValue, ...rest.flat())
+    },
+
+    async linkIngredient(id, seen, itemId) {
+      try {
+        await linkIngredientToItem(db, id, seen, itemId)
+      } catch (error) {
+        // The platform's own refusals are plain Errors; Firestore's carry a `code`.
+        if (error instanceof Error && !('code' in error)) throw new IngredientNotLinkableError(error.message)
+        throw error
+      }
     },
 
     async softDelete(id) {
