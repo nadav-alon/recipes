@@ -1,17 +1,22 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
-/** Opens the app on `hash` and signs in as the Household owner the local scenario seeds, through the Auth emulator's popup. */
+/**
+ * Opens the app on `hash` and signs in as the Household owner the local scenario seeds, through the Auth emulator's popup.
+ * The emulator's popup can report back before Firebase Auth is listening for it, and the sign-in is then silently lost,
+ * so a sign-in that does not land is asked for again.
+ */
 export async function openSignedIn(page: Page, hash = '#/'): Promise<void> {
   await page.goto(`./${hash}`)
-  const popup = page.waitForEvent('popup')
-  await page.getByRole('button', { name: /google/i }).click()
-  // Firebase Auth hears the popup's result through a hidden iframe it adds on the click; a result sent before that iframe has loaded is lost.
-  const handler = await (await page.locator('iframe').first().elementHandle())!.contentFrame()
-  await handler!.waitForLoadState('load')
-  const signIn = await popup
-  await signIn.waitForLoadState('load')
-  await signIn.locator('.js-reuse-account').click()
-  await page.getByRole('button', { name: /google/i }).waitFor({ state: 'detached' })
+  const signInButton = page.getByRole('button', { name: /google/i })
+  await expect(async () => {
+    if (!(await signInButton.isVisible())) return
+    const popup = page.waitForEvent('popup')
+    await signInButton.click()
+    const signIn = await popup
+    await signIn.waitForLoadState('load')
+    await signIn.locator('.js-reuse-account').click()
+    await expect(signInButton).toBeHidden({ timeout: 4_000 })
+  }).toPass({ timeout: 25_000 })
 }
 
 /** The history entry the page is on, as the hash the app routes by. */

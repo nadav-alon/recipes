@@ -34,3 +34,20 @@ test('Back after the Catalogue-return link lands on the Recipe once', async ({ p
   await page.goBack()
   expect(new URL(page.url()).pathname).toBe('/recipes/manifest.webmanifest')
 })
+
+test('replaceRoutes leaves no extra history entry', async ({ page }) => {
+  await openSignedIn(page)
+  await page.getByRole('link', { name: 'Shakshuka' }).click()
+  await page.getByRole('button', { name: 'Edit' }).click()
+  expect(hashOf(page)).toBe('#/recipes/shakshuka/edit')
+
+  await page.getByRole('button', { name: 'Delete Recipe' }).click()
+  await expect(page.getByRole('link', { name: 'Pasta pomodoro' })).toBeVisible()
+  expect(hashOf(page)).toBe('#/')
+
+  // Home replaced the Recipe and its editor, so Back is the Home the Recipe was opened from, and then the blank page the tab opened on.
+  await page.goBack()
+  expect(hashOf(page)).toBe('#/')
+  await page.goBack()
+  expect(page.url()).toBe('about:blank')
+})
