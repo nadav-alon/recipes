@@ -143,7 +143,7 @@ textarea {
   margin: 0;
 }
 
-/* The hand-off is a link, so it drops the underline a button does not have; the picker's one is the same link. */
+/* The hand-off is a link, so it drops the underline a button does not have; the picker's and the Recipe view's are the same link. */
 .catalogue-hand-off-link {
   min-height: 3rem;
   text-decoration: none;

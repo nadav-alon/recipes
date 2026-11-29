@@ -155,6 +155,10 @@ describe('Catalogue hand-off in the editor', () => {
   it('makes its button at least 48px tall, leaving its spacing to the card\'s gap', () => {
     expect(rule('\\.catalogue-hand-off-link')).toMatch(/min-height:\s*3rem/)
   })
+
+  it('has no underline on its link', () => {
+    expect(rule('\\.catalogue-hand-off-link')).toMatch(/text-decoration:\s*none/)
+  })
 })
 
 const noButtonSnackbar = ':root:not(:has(.ui-fab)) .ui-snackbar'
@@ -276,12 +280,15 @@ describe('Recipe view app bar title', () => {
 })
 
 describe('Stacked row trailing slot', () => {
+  // Pins the household-ui contract this repo relies on when it passes `stackTrailing`: the stacking rule applies
+  // below 600px only.
   const listRowCss = readFileSync('node_modules/household-ui/src/ui/ListRow.css', 'utf8')
+  const stackRule = /\.ui-list-row--stack-trailing\s*\{[^}]*flex-wrap:\s*wrap/
 
-  it('drops the trailing slot of a stacking row under its text below 600px only', () => {
+  it('keeps household-ui\'s stack-trailing rule inside the below-600px media query', () => {
     const block = /@media \(max-width: 599\.98px\)\s*\{([\s\S]*?\n\})/.exec(listRowCss)?.[1] ?? ''
-    expect(block).toMatch(/\.ui-list-row--stack-trailing\s*\{[^}]*flex-wrap:\s*wrap/)
+    expect(block).toMatch(stackRule)
     expect(block).toMatch(/\.ui-list-row--stack-trailing \.ui-list-row__text\s*\{[^}]*flex-basis:\s*100%/)
-    expect(listRowCss.replace(block, '')).not.toMatch(/flex-wrap:\s*wrap/)
+    expect(listRowCss.replace(block, '')).not.toMatch(stackRule)
   })
 })
