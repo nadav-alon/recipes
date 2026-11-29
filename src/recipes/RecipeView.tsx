@@ -241,7 +241,9 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
         {recipe.servings !== undefined && <p>Servings: {recipe.servings}</p>}
         {recipe.sourceUrl !== undefined && (
           <p>
-            <a href={recipe.sourceUrl}>Source</a>
+            <a href={recipe.sourceUrl} target="_blank" rel="noopener">
+              Source
+            </a>
           </p>
         )}
         {recipe.ingredients.length > 0 && (
