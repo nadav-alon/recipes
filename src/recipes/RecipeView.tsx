@@ -30,11 +30,15 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** What "actually out" changed, so Undo can put the Item back. */
-interface MarkedOut {
-  /** The name of the Ingredient that was marked; the Item is what became `out`. */
+/** The Ingredient a tap was made on, and the Item behind it. */
+interface ItemMarking {
+  /** The name of the Ingredient that was marked; the Item is what changes State. */
   ingredientName: string
   itemId: core.ItemId
+}
+
+/** What "actually out" changed, so Undo can put the Item back. */
+interface MarkedOut extends ItemMarking {
   previous: core.State
 }
 
@@ -116,7 +120,7 @@ function IngredientLine({
   busy: boolean
   onActuallyOut: (marking: MarkedOut) => void
   /** Puts an Out Item back to `enough`. */
-  onNotOut: (marking: Pick<MarkedOut, 'ingredientName' | 'itemId'>) => void
+  onNotOut: (marking: ItemMarking) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
   const flagged = flag(status)
@@ -217,7 +221,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
     )
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo that is now dead.
-  const markNotOut = (marking: Pick<MarkedOut, 'ingredientName' | 'itemId'>) =>
+  const markNotOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, 'enough', () => showSnackbar({ text: `${marking.ingredientName} marked as not out` }))
 
   return (
