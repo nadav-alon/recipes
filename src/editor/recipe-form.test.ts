@@ -3,6 +3,9 @@ import { core } from 'data-platform'
 import { validatedRecipe, type Recipe } from '../recipes/recipe-store.ts'
 import { draftOf, editedFields, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, isClean, moved, recipeOf } from './recipe-form.ts'
 
+/** A titled draft with one named Ingredient holding `quantity`. */
+const draftWithQuantity = (quantity: string) => ({ ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] })
+
 const stew: Recipe = {
   title: 'Stew',
   ingredients: [
@@ -33,12 +36,12 @@ describe('fieldProblems', () => {
   })
 
   it.each(['2', '0.5', '12.25'])('accepts the quantity %s', (quantity) => {
-    const draft = { ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] }
+    const draft = draftWithQuantity(quantity)
     expect(fieldProblems(draft)).toEqual([])
   })
 
   it.each(['1/2', '1 1/2', '3/4', '0 1/2'])('accepts the fractional quantity %s', (quantity) => {
-    const draft = { ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] }
+    const draft = draftWithQuantity(quantity)
     expect(fieldProblems(draft)).toEqual([])
   })
 
@@ -102,7 +105,7 @@ describe('recipeOf quantities', () => {
     ['3/4', 0.75],
     ['2.5', 2.5],
   ])('stores the quantity %s as %s', (quantity, stored) => {
-    const draft = { ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] }
+    const draft = draftWithQuantity(quantity)
     expect(recipeOf(draft).ingredients[0].quantity).toBe(stored)
   })
 })
