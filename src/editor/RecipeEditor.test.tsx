@@ -738,7 +738,8 @@ describe('RecipeEditor creating', () => {
 describe('RecipeEditor sections', () => {
   it('renders no fieldset, and heads Ingredients, Prep Steps and Steps, each a named group', () => {
     const { container } = render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
-    expect(container.querySelector('fieldset')).toBeNull()
+    // household-ui's outlined fields draw their border with an aria-hidden fieldset; only a grouping fieldset is banned.
+    expect(container.querySelector('fieldset:not(.ui-field__outline)')).toBeNull()
     for (const name of ['Ingredients', 'Prep Steps', 'Steps']) {
       const group = screen.getByRole('group', { name })
       expect(within(group).getByRole('heading', { level: 2, name })).toBeInTheDocument()

@@ -125,6 +125,11 @@ textarea {
   white-space: nowrap;
 }
 
+/* ...and so its outline keeps no notch for that label: focused or filled, the border stays unbroken. */
+.step-row .ui-field__control:is(:focus, :not(:placeholder-shown)) ~ .ui-field__outline > .ui-field__notch {
+  max-width: 0.01px;
+}
+
 /* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px.
    The card's gap sets it apart from the field above. */
 .catalogue-hand-off {
