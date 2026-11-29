@@ -44,3 +44,32 @@ describe('homeSections', () => {
     expect(titles(sections.other)).toEqual(['Aioli', 'Cake'])
   })
 })
+
+describe('homeSections search', () => {
+  const recipe = (id: string, title: string, names: string[]): RecipeEntry => ({
+    id: recipes.recipeId(id),
+    recipe: { title, ingredients: names.map((name) => ({ name })), steps: ['cook'] } as RecipeEntry['recipe'],
+  })
+  const entries = [recipe('1', 'Pancakes', ['Flour', 'Milk']), recipe('2', 'Salad', ['Lettuce']), recipe('3', 'Flatbread', [])]
+  const found = (query: string) =>
+    Object.values(homeSections(entries, items, query))
+      .flat()
+      .map((c) => c.entry.recipe.title)
+      .sort()
+
+  it('keeps Recipes whose title contains the text, ignoring case', () => {
+    expect(found('SALAD')).toEqual(['Salad'])
+  })
+
+  it('keeps Recipes with an Ingredient name containing the text, ignoring case', () => {
+    expect(found('mil')).toEqual(['Pancakes'])
+  })
+
+  it('keeps every Recipe for blank text', () => {
+    expect(found('  ')).toEqual(['Flatbread', 'Pancakes', 'Salad'])
+  })
+
+  it('keeps nothing when no title or Ingredient name matches', () => {
+    expect(found('zzz')).toEqual([])
+  })
+})

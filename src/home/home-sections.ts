@@ -15,10 +15,21 @@ export interface HomeSections {
   other: ClassifiedEntry[]
 }
 
-/** Splits the live Recipes into the home screen's three sections; each Recipe lands in exactly one. */
-export function homeSections(entries: readonly RecipeEntry[], items: ItemsById): HomeSections {
+/** Whether the Recipe's title or any Ingredient's display name contains `query`, ignoring case. Blank matches everything. */
+export function matchesSearch(entry: RecipeEntry, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return true
+  const { title, ingredients } = entry.recipe
+  return [title, ...ingredients.map((i) => i.name)].some((text) => text.toLowerCase().includes(needle))
+}
+
+/**
+ * Splits the live Recipes into the home screen's three sections; each Recipe lands in exactly one.
+ * A non-blank `query` keeps only the Recipes that {@link matchesSearch}.
+ */
+export function homeSections(entries: readonly RecipeEntry[], items: ItemsById, query = ''): HomeSections {
   const byTitle = (a: ClassifiedEntry, b: ClassifiedEntry) => titleOrder.compare(a.entry.recipe.title, b.entry.recipe.title)
-  const classified = entries.map((entry) => ({ entry, classification: classifyRecipe(entry.recipe, items) }))
+  const classified = entries.filter((entry) => matchesSearch(entry, query)).map((entry) => ({ entry, classification: classifyRecipe(entry.recipe, items) }))
   const group = (makeability: RecipeMakeability['makeability']) =>
     classified.filter((c) => c.classification.makeability === makeability)
   return {
