@@ -28,7 +28,8 @@ const faviconVersion = (): Plugin => ({
 export default defineConfig({
   base: '/recipes/',
   plugins: [preact(), Icons({ compiler: 'jsx', jsx: 'preact', scale: 1 }), themeColour(), faviconVersion(), VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt', not 'autoUpdate': an auto-updating worker's registerSW reloads the page itself on activation, which would pre-empt the kit's notice. Here a newer build waits (onNeedRefresh) until the Member taps Reload.
+      registerType: 'prompt',
       manifest,
       // The manifest's versioned icon URLs are not file globs, so precache the bare files and let the `?v=` URLs hit them.
       includeAssets: iconSpecs.map((i) => i.file),
