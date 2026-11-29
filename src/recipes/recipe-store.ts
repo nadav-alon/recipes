@@ -4,6 +4,8 @@ import { linkIngredientToItem, setRecipeWanted } from 'data-platform/client'
 
 export type Recipe = recipes.Recipe
 export type RecipeId = recipes.RecipeId
+/** The Ingredient line a caller saw: its position in the Recipe and the name it had there. */
+export type SeenIngredient = { readonly position: number; readonly name: string }
 
 /** A live Recipe with the id it is stored under; the id never changes. */
 export interface RecipeEntry {
@@ -74,7 +76,7 @@ export interface RecipeStore {
    * soft-deleted, or when that position no longer holds an Unlinked, non-Assumed Ingredient of that name. Any other
    * rejection is a failed read or write.
    */
-  linkIngredient(id: RecipeId, seen: { readonly position: number; readonly name: string }, itemId: core.ItemId): Promise<void>
+  linkIngredient(id: RecipeId, seen: SeenIngredient, itemId: core.ItemId): Promise<void>
 
   /** Sets `deletedAt` on the Recipe, which stops it being listed. The document is kept, never hard-deleted. */
   softDelete(id: RecipeId): Promise<void>
@@ -141,6 +143,8 @@ const SCHEMA_FIELDS = Object.keys(recipes.recipeSchema.shape).filter(
   (f) => !(OTHER_WRITERS_FIELDS as readonly string[]).includes(f),
 )
 
+const PLATFORM_LINK_REFUSAL = /^(No live Recipe |Recipe .* has no Ingredient |Ingredient \d+ of Recipe .* is (no longer |not unlinked$))/
+
 export function firestoreRecipeStore(db: Firestore): RecipeStore {
   const recipesCollection = collection(db, recipes.RECIPES_COLLECTION)
   return {
@@ -188,8 +192,11 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
       try {
         await linkIngredientToItem(db, id, seen, itemId)
       } catch (error) {
-        // The platform's own refusals are plain Errors; Firestore's carry a `code`.
-        if (error instanceof Error && !('code' in error)) throw new IngredientNotLinkableError(error.message)
+        // The platform's refusals are plain Errors with these messages (it exports no error type); a schema-parse
+        // failure, a Firestore error (it carries a `code`) or a bug is a failed read or write, not a refusal.
+        if (error instanceof Error && !('code' in error) && PLATFORM_LINK_REFUSAL.test(error.message)) {
+          throw new IngredientNotLinkableError(error.message)
+        }
         throw error
       }
     },

@@ -72,7 +72,7 @@ describe('fakeRecipeStore', () => {
 
   describe('linkIngredient', () => {
     const id = recipes.recipeId('salty')
-    const salty: Recipe = { ...pancakes, wanted: true, ingredients: [{ name: 'Flour', itemId: core.itemId('flour') }, { name: 'Salt' }, { name: 'Salt' }], boughtIngredients: { Salt: true } }
+    const salty: Recipe = { ...pancakes, wanted: true, ingredients: [{ name: 'Flour', itemId: core.itemId('flour') }, { name: 'Salt' }, { name: 'Salt' }, { name: 'Pepper', assumed: true }], boughtIngredients: { Salt: true } }
     const read = (store: ReturnType<typeof fakeRecipeStore>) => {
       let recipe: Recipe | undefined
       store.watch((e) => (recipe = e[0]?.recipe))()
@@ -96,6 +96,7 @@ describe('fakeRecipeStore', () => {
     it.each([
       ['linked', 0, 'Flour'],
       ['renamed', 1, 'Pepper'],
+      ['Assumed', 3, 'Pepper'],
       ['missing', 5, 'Salt'],
     ])('refuses, writing nothing, when the line is %s', async (_what, position, name) => {
       const store = fakeRecipeStore([{ id, recipe: salty }])

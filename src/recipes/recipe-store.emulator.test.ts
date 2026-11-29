@@ -228,6 +228,14 @@ describe('firestoreRecipeStore', () => {
       await expect(store.linkIngredient(id, { position: 0, name: 'Salt' }, core.itemId('salt'))).rejects.toBeInstanceOf(IngredientNotLinkableError)
       await expect(store.linkIngredient(recipes.recipeId('gone'), { position: 0, name: 'Salt' }, core.itemId('salt'))).rejects.toBeInstanceOf(IngredientNotLinkableError)
     })
+
+    it('does not call a malformed stored Recipe a refusal: the schema failure passes through', async () => {
+      await emulator.seed('recipes/broken', { title: 'Broken' })
+
+      const rejection = await store.linkIngredient(recipes.recipeId('broken'), { position: 0, name: 'Salt' }, core.itemId('salt')).catch((e: unknown) => e)
+      expect(rejection).toBeInstanceOf(Error)
+      expect(rejection).not.toBeInstanceOf(IngredientNotLinkableError)
+    })
   })
 
   describe('setWanted', () => {

@@ -5,7 +5,7 @@ import { core, recipes } from 'data-platform'
 import { App } from './App.tsx'
 import { fakeItemsPort } from './items/fake-items-port.ts'
 import { fakeRecipeStore } from './recipes/fake-recipe-store.ts'
-import type { Recipe, RecipeEntry } from './recipes/recipe-store.ts'
+import { IngredientNotLinkableError, type Recipe, type RecipeEntry } from './recipes/recipe-store.ts'
 import { catalogueReturnHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, recipeHref } from './routes.ts'
 import { ConnectivityProvider } from './connectivity/connectivity.tsx'
 import { fakeConnectivity } from './connectivity/fake-connectivity.ts'
@@ -563,7 +563,8 @@ describe('App returning from the Catalogue', () => {
     ['a position the Recipe no longer has', 7, 'Chive'],
   ])('changes nothing, and says so, when the return is for %s', async (_what, index, name) => {
     const s = unlinked()
-    const update = vi.spyOn(s, 'update')
+    const before = saved(s)
+    const link = vi.spyOn(s, 'linkIngredient')
     history.replaceState(null, '', `${location.pathname}?itemId=new-item`)
     location.hash = catalogueReturnHref(r1, index, name)
     render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
@@ -572,11 +573,12 @@ describe('App returning from the Catalogue', () => {
     expectAlertBanner(alert)
     expect(alert.textContent).toContain('new-item')
     expect(within(alert).getByRole('link', { name: 'Back to the Recipe' })).toHaveAttribute('href', recipeHref(r1))
-    expect(update).not.toHaveBeenCalled()
+    await expect(link.mock.results[0]?.value).rejects.toBeInstanceOf(IngredientNotLinkableError)
+    expect(saved(s)).toEqual(before)
     expect(location.search).toBe('')
   })
 
-  it('drops the Bought tick of the linked Ingredient when no Unlinked Ingredient of that name remains', async () => {
+  it('drops the Bought mark of the linked Ingredient when no Unlinked Ingredient of that name remains', async () => {
     const s = fakeRecipeStore([{ id: r1, recipe: { title: 'Omelette', ingredients: [{ name: 'Chive' }], prepSteps: [], steps: ['Whisk'], wanted: true, boughtIngredients: { Chive: true } } }])
     history.replaceState(null, '', `${location.pathname}?itemId=chives`)
     location.hash = catalogueReturnHref(r1, 0, 'Chive')
@@ -616,12 +618,12 @@ describe('App returning from the Catalogue', () => {
 
   it('changes nothing when it returns without an Item id', async () => {
     const s = unlinked()
-    const update = vi.spyOn(s, 'update')
+    const link = vi.spyOn(s, 'linkIngredient')
     location.hash = catalogueReturnHref(r1, 2, 'Chive')
     const { unmount } = render(<App recipeStore={s} itemsPort={fakeItemsPort([])} />)
 
     await waitFor(() => expect(location.hash).toBe(recipeHref(r1)))
-    expect(update).not.toHaveBeenCalled()
+    expect(link).not.toHaveBeenCalled()
     expect(saved(s)[2]).toEqual({ name: 'Chive' })
     await expectNoSnackbarOnReload(unmount, s, 'Nothing was added to the Catalogue.')
   })
