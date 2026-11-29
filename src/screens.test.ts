@@ -167,10 +167,10 @@ describe('floating button and snackbar placement', () => {
     expect(root).toMatch(/--shell-rail-width:\s*0(rem)?\s*;/)
   })
 
-  it('sits one spacing step above the bottom edge when no floating button is on the page, at every width', () => {
+  it('sits one spacing step above the safe-area clearance when no floating button is on the page, at every width', () => {
     const outsideMedia = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
     const snackbar = new RegExp(`${escapeRegExp(noButtonSnackbar)}\\s*\\{[^}]*\\}`).exec(outsideMedia)?.[0] ?? ''
-    expect(snackbar).toMatch(/bottom:\s*var\(--md-sys-spacing-4\)\s*;/)
+    expect(snackbar).toMatch(/bottom:\s*calc\(var\(--shell-bottom-clearance\)\s*\+\s*var\(--md-sys-spacing-4\)\)\s*;/)
   })
 
   it('leaves household-ui\'s offset above the button while the button is shown', () => {
