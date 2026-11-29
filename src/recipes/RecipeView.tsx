@@ -12,7 +12,7 @@ import { Switch } from '../shell/Switch.tsx'
 import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
 import { FlagPill, OUT_TEXT, RUNNING_LOW_TEXT, type FlagTone } from './FlagPill.tsx'
 import type { RecipeId } from './recipe-store.ts'
-import { classifyIngredient, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
+import { classifyIngredient, differingItemName, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
 
 export interface RecipeViewProps {
   /** The Recipe's id, which the Catalogue's return URL names. */
@@ -148,7 +148,7 @@ function IngredientLine({
   return (
     <ListRow
       headline={ingredient.name}
-      supporting={joinParts([amount, ingredient.prepNote], ', ') || undefined}
+      supporting={joinParts([differingItemName(ingredient, items), joinParts([amount, ingredient.prepNote], ', ')], ' · ') || undefined}
       muted={status.kind === 'missing'}
       stackTrailing={offersHandOff}
       trailing={
