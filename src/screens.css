@@ -108,6 +108,16 @@ textarea {
   }
 }
 
+/* A Prep Step or Step's number is in its card's header, so the textarea's label stays for assistive tech only. */
+.step-row .ui-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px,
    set apart from the field above. */
 .catalogue-hand-off {

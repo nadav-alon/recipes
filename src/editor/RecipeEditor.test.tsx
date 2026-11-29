@@ -102,9 +102,9 @@ describe('RecipeEditor focus after Add', () => {
   ])('focuses the new %s’s text after %s, each time', (row, add) => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: add }))
-    expect(field(`${row} 1 text`)).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: `${row} 1` })).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: add }))
-    expect(field(`${row} 2 text`)).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: `${row} 2` })).toHaveFocus()
   })
 })
 
@@ -169,7 +169,7 @@ describe('RecipeEditor creating', () => {
     const { unmount } = render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
     fireEvent.input(field('Title'), { target: { value: 'Soup' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
-    fireEvent.input(field('Step 1 text'), { target: { value: 'Boil' } })
+    fireEvent.input(screen.getByRole('textbox', { name: 'Step 1' }), { target: { value: 'Boil' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add Prep Step' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -180,9 +180,9 @@ describe('RecipeEditor creating', () => {
 
     unmount()
     render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
-    expect(field('Step 1 text')).toHaveValue('Boil')
-    expect(screen.queryByLabelText('Step 2 text')).toBeNull()
-    expect(screen.queryByLabelText('Prep Step 1 text')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Step 1' })).toHaveValue('Boil')
+    expect(screen.queryByRole('textbox', { name: 'Step 2' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Prep Step 1' })).toBeNull()
   })
 
   it('reports the new Recipe\'s id once the store has created it', async () => {
@@ -283,11 +283,38 @@ describe('RecipeEditor Ingredients', () => {
   it.each([
     ['Prep Step', 'Add Prep Step'],
     ['Step', 'Add Step'],
-  ])("shows no row number in a %s textarea's visible label but keeps it in the accessible name", (kind, addButton) => {
+  ])("labels a %s textarea with its row number, in a header that carries Move and Remove at the end", (kind, addButton) => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: addButton }))
-    const row = within(screen.getByRole('group', { name: `${kind} 1` }))
-    expect(row.getByText('Text', { selector: 'label' })).toHaveAttribute('for', row.getByRole('textbox', { name: `${kind} 1 text` }).id)
+    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button', { name: addButton }))
+    const card = screen.getByRole('group', { name: `${kind} 1` })
+    const row = within(card)
+    expect(row.getByText(`${kind} 1`, { selector: 'label' })).toHaveAttribute('for', row.getByRole('textbox', { name: `${kind} 1` }).id)
+    expect(row.queryByText('Text')).toBeNull()
+    const header = headerOf(card)
+    expect(header).toHaveTextContent(`${kind} 1`)
+    expect(header?.lastElementChild).toHaveClass('row-controls')
+    expect(card.querySelectorAll('.row-controls')).toHaveLength(1)
+    expect(header?.contains(row.getByRole('textbox'))).toBe(false)
+    expect([...card.querySelector('.row-controls')!.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual([
+      `Move ${kind} 1 up`, `Move ${kind} 1 down`, `Remove ${kind} 1`,
+    ])
+  })
+
+  it.each([
+    ['Prep Step', 'Add Prep Step'],
+    ['Step', 'Add Step'],
+  ])('renumbers the %s textareas when a row moves or is removed', (kind, addButton) => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByRole('button', { name: addButton }))
+      fireEvent.input(screen.getByRole('textbox', { name: `${kind} ${i + 1}` }), { target: { value: `s${i + 1}` } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: `Move ${kind} 3 up` }))
+    expect(screen.getByRole('textbox', { name: `${kind} 2` })).toHaveValue('s3')
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${kind} 1` }))
+    expect(screen.getByRole('textbox', { name: `${kind} 1` })).toHaveValue('s3')
+    expect(screen.getByRole('textbox', { name: `${kind} 2` })).toHaveValue('s2')
+    expect(screen.queryByRole('textbox', { name: `${kind} 3` })).toBeNull()
   })
 
   it('adds Ingredients with a quantity, a unit from the fixed set and a prep note', async () => {
@@ -383,9 +410,9 @@ describe.each([
     fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Stew' } })
     for (const [i, text] of ['Chop', 'Brown', 'Simmer', 'Oops'].entries()) {
       fireEvent.click(screen.getByRole('button', { name: `Add ${label}` }))
-      fireEvent.input(screen.getByLabelText(`${label} ${i + 1} text`), { target: { value: text } })
+      fireEvent.input(screen.getByRole('textbox', { name: `${label} ${i + 1}` }), { target: { value: text } })
     }
-    fireEvent.input(screen.getByLabelText(`${label} 2 text`), { target: { value: 'Brown well' } })
+    fireEvent.input(screen.getByRole('textbox', { name: `${label} 2` }), { target: { value: 'Brown well' } })
     fireEvent.click(screen.getByRole('button', { name: `Move ${label} 3 up` }))
     fireEvent.click(screen.getByRole('button', { name: `Move ${label} 1 down` }))
     fireEvent.click(screen.getByRole('button', { name: `Remove ${label} 4` }))
@@ -813,7 +840,7 @@ describe('RecipeEditor step textareas', () => {
         entry={{ id: recipes.recipeId('r1'), recipe: { title: 'X', ingredients: [], prepSteps: ['Cube'], steps: ['Simmer', 'Serve'] } }}
       />,
     )
-    for (const name of ['Prep Step 1 text', 'Step 1 text', 'Step 2 text']) expect(field(name).closest('.step-row')).not.toBeNull()
+    for (const name of ['Prep Step 1', 'Step 1', 'Step 2']) expect(screen.getByRole('textbox', { name }).closest('.step-row')).not.toBeNull()
     expect(field('Notes').closest('.step-row')).toBeNull()
   })
 })

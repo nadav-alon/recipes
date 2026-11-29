@@ -519,10 +519,19 @@ function StepList({ label, legend, steps, idOf, fieldProps, onChange, onAddedKey
       {steps.map((step, i) => {
         const row = `${label} ${i + 1}`
         return (
-          <div key={step.key} class="step-row" role="group" aria-label={row}>
+          <div key={step.key} class="step-row ingredient-card" role="group" aria-label={row}>
+            <div class="ingredient-card-header">
+              <span class="ingredient-card-title">{row}</span>
+              <RowControls
+                label={row}
+                first={i === 0}
+                last={i === steps.length - 1}
+                onMove={(by) => onChange(moved(steps, i, i + by))}
+                onRemove={() => onChange(without(steps, i))}
+              />
+            </div>
             <TextArea
-              label="Text"
-              aria-label={`${row} text`}
+              label={row}
               data-row-key={step.key}
               {...fieldProps(idOf(step))}
               value={step.text}
@@ -530,13 +539,6 @@ function StepList({ label, legend, steps, idOf, fieldProps, onChange, onAddedKey
                 const text = e.currentTarget.value
                 onChange(updated(steps, i, { text }))
               }}
-            />
-            <RowControls
-              label={row}
-              first={i === 0}
-              last={i === steps.length - 1}
-              onMove={(by) => onChange(moved(steps, i, i + by))}
-              onRemove={() => onChange(without(steps, i))}
             />
           </div>
         )

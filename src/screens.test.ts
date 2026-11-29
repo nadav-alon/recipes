@@ -114,6 +114,14 @@ describe('step textareas in the editor', () => {
   })
 })
 
+describe('step cards in the editor', () => {
+  it("show their number once, in the card's header, hiding the textarea's own label from sight", () => {
+    const label = rule('\\.step-row \\.ui-field__label')
+    expect(label).toMatch(/position:\s*absolute/)
+    expect(label).toMatch(/clip-path:\s*inset\(50%\)/)
+  })
+})
+
 describe('step list in the recipe view', () => {
   it('top-aligns each number with its first line and spaces items by the step gap, with no minimum height', () => {
     const item = rule('\\.step-list > li')
