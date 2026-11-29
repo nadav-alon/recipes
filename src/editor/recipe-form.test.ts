@@ -25,7 +25,7 @@ describe('fieldProblems', () => {
     expect(fieldProblems(emptyDraft())).toEqual([{ message: 'Give the Recipe a title.', field: fieldId.title }])
   })
 
-  it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc'])('rejects the quantity %s, about the quantity field', (quantity) => {
+  it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc', '1/0', '0/2', '1 0/2', '1/', '/2', '1/2/3', '1.5/2', '-1/2'])('rejects the quantity %s, about the quantity field', (quantity) => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', quantity }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
       { message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
@@ -33,6 +33,11 @@ describe('fieldProblems', () => {
   })
 
   it.each(['2', '0.5', '12.25'])('accepts the quantity %s', (quantity) => {
+    const draft = { ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] }
+    expect(fieldProblems(draft)).toEqual([])
+  })
+
+  it.each(['1/2', '1 1/2', '3/4', '0 1/2'])('accepts the fractional quantity %s', (quantity) => {
     const draft = { ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] }
     expect(fieldProblems(draft)).toEqual([])
   })
@@ -87,6 +92,18 @@ describe('recipeOf', () => {
     const draft = draftOf(stew)
     Object.assign(draft.ingredients[0], { quantity: '', unit: '', prepNote: '' })
     expect(recipeOf(draft, stew).ingredients[0]).toEqual({ name: 'Beef', itemId: 'beef' })
+  })
+})
+
+describe('recipeOf quantities', () => {
+  it.each([
+    ['1/2', 0.5],
+    ['1 1/2', 1.5],
+    ['3/4', 0.75],
+    ['2.5', 2.5],
+  ])('stores the quantity %s as %s', (quantity, stored) => {
+    const draft = { ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] }
+    expect(recipeOf(draft).ingredients[0].quantity).toBe(stored)
   })
 })
 

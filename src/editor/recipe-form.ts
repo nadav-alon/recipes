@@ -87,9 +87,21 @@ export function isClean(draft: RecipeDraft, recipe?: Recipe): boolean {
   return withoutKeys(draft) === withoutKeys(recipe ? draftOf(recipe) : emptyDraft())
 }
 
-/** Plain decimal text (no exponent, hex or `Infinity`) that is finite and above zero. */
-function isPositiveDecimal(text: string): boolean {
-  return /^\d+(\.\d+)?$/.test(text) && Number.isFinite(Number(text)) && Number(text) > 0
+const FRACTION = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/
+
+/**
+ * The number a quantity's text stands for: plain decimal text (no exponent, hex or `Infinity`), a
+ * fraction (`1/2`) or a mixed number (`1 1/2`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
+ */
+function parseQuantity(text: string): number | undefined {
+  const fraction = FRACTION.exec(text)
+  if (fraction && (Number(fraction[2]) === 0 || Number(fraction[3]) === 0)) return undefined
+  const value = fraction
+    ? Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3])
+    : /^\d+(\.\d+)?$/.test(text)
+      ? Number(text)
+      : undefined
+  return value !== undefined && Number.isFinite(value) && value > 0 ? value : undefined
 }
 
 /** The ids of the form's fields, which a problem names and the editor puts on the inputs. */
@@ -118,7 +130,7 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   draft.ingredients.forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
     if (ingredient.name.trim() === '') found.push({ message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') })
-    if (quantity !== '' && !isPositiveDecimal(quantity)) {
+    if (quantity !== '' && parseQuantity(quantity) === undefined) {
       found.push({ message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
     if (ingredient.unit !== '' && quantity === '') {
@@ -171,7 +183,7 @@ function ingredientOf(draft: IngredientDraft): Ingredient {
           ...(draft.link.kind === 'assumed' ? { assumed: true as const } : {}),
         }
       : {}),
-    ...optional('quantity', quantity === '' ? undefined : Number(quantity)),
+    ...optional('quantity', quantity === '' ? undefined : parseQuantity(quantity)),
     ...optional('unit', draft.unit === '' ? undefined : draft.unit),
     ...optional('prepNote', prepNote === '' ? undefined : prepNote),
   }
