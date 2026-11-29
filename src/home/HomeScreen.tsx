@@ -45,6 +45,8 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
   if (entries === null || items === null)
     return <LoadingScreen title="Recipes" label="Loading Recipes" />
   const sections = homeSections(entries, items, query)
+  const searching = query.trim() !== ''
+  const noMatch = searching && sections.makeable.length + sections.almostMakeable.length + sections.other.length === 0
   const newRecipe = () => navigate(NEW_RECIPE_HREF)
 
   return (
@@ -66,6 +68,7 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
           value={query}
           onInput={(e) => setQuery(e.currentTarget.value)}
         />
+        {noMatch && <p role="status">No Recipe matches “{query.trim()}”.</p>}
         <Section title="Makeable" list={sections.makeable} empty="Nothing is makeable from what is at home right now." />
         <Section
           title="Almost makeable"

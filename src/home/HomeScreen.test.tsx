@@ -361,3 +361,15 @@ describe('HomeScreen search', () => {
     expect(shown()).toHaveLength(2)
   })
 })
+
+describe('HomeScreen search with no match', () => {
+  it('says no Recipe matches, and drops it once the search is cleared', () => {
+    render(<HomeScreen recipeStore={fakeRecipeStore([entry('1', 'Salad', [{ name: 'Lettuce' }])])} itemsPort={fakeItemsPort([])} />)
+    const field = screen.getByRole('searchbox', { name: 'Search Recipes' })
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.input(field, { target: { value: 'zzz' } })
+    expect(screen.getByRole('status')).toHaveTextContent('No Recipe matches “zzz”.')
+    fireEvent.input(field, { target: { value: '' } })
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
