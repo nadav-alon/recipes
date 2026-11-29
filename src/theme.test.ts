@@ -28,10 +28,10 @@ describe('theme', () => {
   describe('tonal button label contrast', () => {
     const css = readFileSync('src/theme.css', 'utf8')
     const darkStart = css.indexOf('@media (prefers-color-scheme: dark)')
-    const light = css.slice(0, darkStart)
-    const dark = css.slice(darkStart)
+    const lightBlock = css.slice(0, darkStart)
+    const darkBlock = css.slice(darkStart)
 
-    const role = (block: string, name: string) => {
+    const roleHex = (block: string, name: string) => {
       const hex = block.match(new RegExp(`--md-sys-color-${name}: (#[0-9a-f]{6});`))?.[1]
       if (!hex) throw new Error(`no ${name} in theme.css block`)
       return hex
@@ -49,10 +49,10 @@ describe('theme', () => {
     }
 
     it.each([
-      ['light', light],
-      ['dark', dark],
+      ['light', lightBlock],
+      ['dark', darkBlock],
     ])('reaches 7:1 for on-secondary-container on secondary-container in %s', (_scheme, block) => {
-      expect(contrast(role(block, 'on-secondary-container'), role(block, 'secondary-container'))).toBeGreaterThanOrEqual(7)
+      expect(contrast(roleHex(block, 'on-secondary-container'), roleHex(block, 'secondary-container'))).toBeGreaterThanOrEqual(7)
     })
   })
 
