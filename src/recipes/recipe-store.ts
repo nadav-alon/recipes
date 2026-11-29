@@ -1,9 +1,11 @@
 import { collection, deleteField, doc, FieldPath, onSnapshot, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore'
-import { recipes } from 'data-platform'
-import { setRecipeWanted } from 'data-platform/client'
+import { recipes, type core } from 'data-platform'
+import { linkIngredientToItem, setRecipeWanted } from 'data-platform/client'
 
 export type Recipe = recipes.Recipe
 export type RecipeId = recipes.RecipeId
+/** The Ingredient line a caller saw: its position in the Recipe and the name it had there. */
+export type SeenIngredient = { readonly position: number; readonly name: string }
 
 /** A live Recipe with the id it is stored under; the id never changes. */
 export interface RecipeEntry {
@@ -19,6 +21,14 @@ export class InvalidRecipeError extends Error {
     super(`Invalid Recipe: ${issues.join('; ')}`)
     this.name = 'InvalidRecipeError'
     this.issues = issues
+  }
+}
+
+/** An Ingredient link refused because the Recipe is gone or the line is no longer the Unlinked Ingredient the caller saw; nothing was written. */
+export class IngredientNotLinkableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'IngredientNotLinkableError'
   }
 }
 
@@ -58,6 +68,15 @@ export interface RecipeStore {
    * Ingredients are replaced whole. Rejects with `InvalidRecipeError` before any write.
    */
   update(id: RecipeId, recipe: Recipe): Promise<void>
+
+  /**
+   * Links the Ingredient of the live Recipe `id` that the caller saw at `seen.position` under `seen.name` to the Item
+   * `itemId`, writing only the Ingredients, and drops that name's Bought mark when no Unlinked Ingredient of that name
+   * remains. Rejects with `IngredientNotLinkableError`, writing nothing, when the Recipe does not exist or is
+   * soft-deleted, or when that position no longer holds an Unlinked, non-Assumed Ingredient of that name. Any other
+   * rejection is a failed read or write.
+   */
+  linkIngredient(id: RecipeId, seen: SeenIngredient, itemId: core.ItemId): Promise<void>
 
   /** Sets `deletedAt` on the Recipe, which stops it being listed. The document is kept, never hard-deleted. */
   softDelete(id: RecipeId): Promise<void>
@@ -124,6 +143,8 @@ const SCHEMA_FIELDS = Object.keys(recipes.recipeSchema.shape).filter(
   (f) => !(OTHER_WRITERS_FIELDS as readonly string[]).includes(f),
 )
 
+const PLATFORM_LINK_REFUSAL = /^(No live Recipe |Recipe .* has no Ingredient |Ingredient \d+ of Recipe .* is (no longer |not unlinked$))/
+
 export function firestoreRecipeStore(db: Firestore): RecipeStore {
   const recipesCollection = collection(db, recipes.RECIPES_COLLECTION)
   return {
@@ -165,6 +186,19 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
       if (pruned !== undefined) pairs.push([new FieldPath('boughtIngredients', pruned), deleteField()])
       const [[first, firstValue], ...rest] = pairs as [[string | FieldPath, unknown], ...[string | FieldPath, unknown][]]
       await updateDoc(doc(recipesCollection, id), first, firstValue, ...rest.flat())
+    },
+
+    async linkIngredient(id, seen, itemId) {
+      try {
+        await linkIngredientToItem(db, id, seen, itemId)
+      } catch (error) {
+        // The platform's refusals are plain Errors with these messages (it exports no error type); a schema-parse
+        // failure, a Firestore error (it carries a `code`) or a bug is a failed read or write, not a refusal.
+        if (error instanceof Error && !('code' in error) && PLATFORM_LINK_REFUSAL.test(error.message)) {
+          throw new IngredientNotLinkableError(error.message)
+        }
+        throw error
+      }
     },
 
     async softDelete(id) {

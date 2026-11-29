@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { core, recipes } from 'data-platform'
 import { fakeRecipeStore } from './fake-recipe-store.ts'
-import { InvalidRecipeError, type Recipe } from './recipe-store.ts'
+import { IngredientNotLinkableError, InvalidRecipeError, type Recipe } from './recipe-store.ts'
 
 const pancakes: Recipe = {
   title: 'Pancakes',
@@ -68,6 +68,48 @@ describe('fakeRecipeStore', () => {
     const store = fakeRecipeStore()
 
     await expect(store.create({ ...pancakes, title: '' })).rejects.toBeInstanceOf(InvalidRecipeError)
+  })
+
+  describe('linkIngredient', () => {
+    const id = recipes.recipeId('salty')
+    const salty: Recipe = { ...pancakes, wanted: true, ingredients: [{ name: 'Flour', itemId: core.itemId('flour') }, { name: 'Salt' }, { name: 'Salt' }, { name: 'Pepper', assumed: true }], boughtIngredients: { Salt: true } }
+    const read = (store: ReturnType<typeof fakeRecipeStore>) => {
+      let recipe: Recipe | undefined
+      store.watch((e) => (recipe = e[0]?.recipe))()
+      return recipe
+    }
+
+    it('links the Ingredient at that position and keeps the Bought mark while another Unlinked one of that name remains', async () => {
+      const store = fakeRecipeStore([{ id, recipe: salty }])
+      await store.linkIngredient(id, { position: 1, name: 'Salt' }, core.itemId('salt'))
+      expect(read(store)?.ingredients[1]).toEqual({ name: 'Salt', itemId: 'salt' })
+      expect(read(store)?.boughtIngredients).toEqual({ Salt: true })
+    })
+
+    it('drops the Bought mark of a name that has no Unlinked Ingredient left', async () => {
+      const store = fakeRecipeStore([{ id, recipe: { ...salty, ingredients: [{ name: 'Salt' }] } }])
+      await store.linkIngredient(id, { position: 0, name: 'Salt' }, core.itemId('salt'))
+      expect(read(store)?.boughtIngredients).toBeUndefined()
+      expect(read(store)?.wanted).toBe(true)
+    })
+
+    it.each([
+      ['linked', 0, 'Flour'],
+      ['renamed', 1, 'Pepper'],
+      ['Assumed', 3, 'Pepper'],
+      ['missing', 5, 'Salt'],
+    ])('refuses, writing nothing, when the line is %s', async (_what, position, name) => {
+      const store = fakeRecipeStore([{ id, recipe: salty }])
+      await expect(store.linkIngredient(id, { position, name }, core.itemId('x'))).rejects.toBeInstanceOf(IngredientNotLinkableError)
+      expect(read(store)).toEqual(salty)
+    })
+
+    it('refuses an unknown or soft-deleted Recipe', async () => {
+      const store = fakeRecipeStore([{ id, recipe: salty }])
+      await expect(store.linkIngredient(recipes.recipeId('gone'), { position: 1, name: 'Salt' }, core.itemId('x'))).rejects.toBeInstanceOf(IngredientNotLinkableError)
+      await store.softDelete(id)
+      await expect(store.linkIngredient(id, { position: 1, name: 'Salt' }, core.itemId('x'))).rejects.toBeInstanceOf(IngredientNotLinkableError)
+    })
   })
 
   it('refuses to soft-delete a Recipe that is already soft-deleted, as the rules do', async () => {

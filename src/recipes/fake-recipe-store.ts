@@ -1,5 +1,5 @@
 import { recipes } from 'data-platform'
-import { boughtMarkToPrune, validatedEditFields, validatedFields, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipe-store.ts'
+import { boughtMarkToPrune, IngredientNotLinkableError, validatedEditFields, validatedFields, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipe-store.ts'
 
 /** A `RecipeStore` whose watches can be made to fail, to exercise a screen's error path. */
 export interface FakeRecipeStore extends RecipeStore {
@@ -73,6 +73,20 @@ export function fakeRecipeStore(initial: readonly RecipeEntry[] = []): FakeRecip
         ...(wanted === true ? { wanted } : {}),
         ...(boughtIngredients !== undefined ? { boughtIngredients: kept } : {}),
       }
+      notify()
+    },
+    async linkIngredient(id, seen, itemId) {
+      const entry = stored.get(id)
+      if (!entry || entry.deleted) throw new IngredientNotLinkableError(`No live Recipe ${id}`)
+      const { ingredients, boughtIngredients } = entry.recipe
+      const current = ingredients[seen.position]
+      if (current === undefined || current.name !== seen.name || !recipes.isUnlinked(current)) {
+        throw new IngredientNotLinkableError(`Ingredient ${seen.position} of Recipe ${id} is no longer an Unlinked ${seen.name}`)
+      }
+      const linked = ingredients.map((ingredient, i) => (i === seen.position ? { ...ingredient, itemId } : ingredient))
+      const stillBought = Object.entries(boughtIngredients ?? {}).filter(([name]) => linked.some((i) => i.name === name && recipes.isUnlinked(i)))
+      const { boughtIngredients: _bought, ...rest } = entry.recipe
+      entry.recipe = { ...rest, ingredients: linked, ...(stillBought.length > 0 ? { boughtIngredients: Object.fromEntries(stillBought) } : {}) }
       notify()
     },
     async softDelete(id) {
