@@ -209,7 +209,7 @@ main.screen.sign-in .ui-button {
   display: inline-block;
   padding: 0 var(--md-sys-spacing-2);
   border-radius: var(--md-sys-shape-corner-extra-small);
-  font-size: var(--md-sys-typescale-label-size);
+  font-size: var(--md-sys-typescale-label-medium-size);
   line-height: 1.5;
 }
 
@@ -250,9 +250,9 @@ main.screen.sign-in .ui-button {
    meets, so this copy is hidden from it. */
 .recipe-title {
   margin: 0 0 var(--md-sys-spacing-3);
-  font-size: var(--md-sys-typescale-title-size);
+  font-size: var(--md-sys-typescale-title-large-size);
   font-weight: 400;
-  line-height: var(--md-sys-typescale-line-height);
+  line-height: var(--md-sys-typescale-title-large-line-height);
 }
 
 /* On the Recipe view the bar's title clamps to two lines (the body carries the full title) and keeps spacing-2 above its first line.
