@@ -16,7 +16,7 @@ import Add from '~icons/material-symbols/add'
 import { LoadingScreen } from '../shell/LoadingScreen.tsx'
 import { AccountAction } from '../gate/account.tsx'
 import { useWideViewport } from './use-wide-viewport.ts'
-import { homeSections, type ClassifiedEntry } from './home-sections.ts'
+import { homeSections, isEmpty, isSearching, type ClassifiedEntry } from './home-sections.ts'
 
 export interface HomeScreenProps {
   recipeStore: RecipeStore
@@ -45,8 +45,9 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
   if (entries === null || items === null)
     return <LoadingScreen title="Recipes" label="Loading Recipes" />
   const sections = homeSections(entries, items, query)
-  const searching = query.trim() !== ''
-  const noMatch = searching && sections.makeable.length + sections.almostMakeable.length + sections.other.length === 0
+  const searching = isSearching(query)
+  const noMatch = searching && isEmpty(sections)
+  const emptyText = (household: string) => (searching ? 'No Recipe in this section matches.' : household)
   const newRecipe = () => navigate(NEW_RECIPE_HREF)
 
   return (
@@ -68,15 +69,20 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
           value={query}
           onInput={(e) => setQuery(e.currentTarget.value)}
         />
-        {noMatch && <p role="status">No Recipe matches “{query.trim()}”.</p>}
-        <Section title="Makeable" list={sections.makeable} empty="Nothing is makeable from what is at home right now." />
-        <Section
-          title="Almost makeable"
-          list={sections.almostMakeable}
-          empty="No Recipe is only one or two Ingredients short."
-          showMissing
-        />
-        <Section title="Other Recipes" list={sections.other} empty="No other Recipes." showMissing />
+        {noMatch ? (
+          <p role="status">No Recipe matches “{query.trim()}”.</p>
+        ) : (
+          <>
+            <Section title="Makeable" list={sections.makeable} empty={emptyText('Nothing is makeable from what is at home right now.')} />
+            <Section
+              title="Almost makeable"
+              list={sections.almostMakeable}
+              empty={emptyText('No Recipe is only one or two Ingredients short.')}
+              showMissing
+            />
+            <Section title="Other Recipes" list={sections.other} empty={emptyText('No other Recipes.')} showMissing />
+          </>
+        )}
       </main>
     </TopAppBar>
   )

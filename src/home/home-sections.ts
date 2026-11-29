@@ -15,10 +15,20 @@ export interface HomeSections {
   other: ClassifiedEntry[]
 }
 
+/** Whether `query` is a real search: anything but blank. The one place that rule lives. */
+export function isSearching(query: string): boolean {
+  return query.trim() !== ''
+}
+
+/** Whether no section holds a Recipe. */
+export function isEmpty(sections: HomeSections): boolean {
+  return Object.values(sections).every((list) => list.length === 0)
+}
+
 /** Whether the Recipe's title or any Ingredient's display name contains `query`, ignoring case. Blank matches everything. */
-export function matchesSearch(entry: RecipeEntry, query: string): boolean {
+function matchesSearch(entry: RecipeEntry, query: string): boolean {
+  if (!isSearching(query)) return true
   const needle = query.trim().toLowerCase()
-  if (needle === '') return true
   const { title, ingredients } = entry.recipe
   return [title, ...ingredients.map((i) => i.name)].some((text) => text.toLowerCase().includes(needle))
 }

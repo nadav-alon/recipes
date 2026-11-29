@@ -360,16 +360,23 @@ describe('HomeScreen search', () => {
     fireEvent.input(search(), { target: { value: '' } })
     expect(shown()).toHaveLength(2)
   })
-})
 
-describe('HomeScreen search with no match', () => {
-  it('says no Recipe matches, and drops it once the search is cleared', () => {
-    render(<HomeScreen recipeStore={fakeRecipeStore([entry('1', 'Salad', [{ name: 'Lettuce' }])])} itemsPort={fakeItemsPort([])} />)
-    const field = screen.getByRole('searchbox', { name: 'Search Recipes' })
+  it('says no Recipe matches, hides the sections, and drops it once the search is cleared', () => {
+    home()
     expect(screen.queryByRole('status')).toBeNull()
-    fireEvent.input(field, { target: { value: 'zzz' } })
+    fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByRole('status')).toHaveTextContent('No Recipe matches “zzz”.')
-    fireEvent.input(field, { target: { value: '' } })
+    expect(screen.queryByRole('heading', { name: 'Makeable' })).toBeNull()
+    expect(screen.queryByText('Nothing is makeable from what is at home right now.')).toBeNull()
+    fireEvent.input(search(), { target: { value: '' } })
     expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Makeable' })).toBeInTheDocument()
+  })
+
+  it('says a section has no matching Recipe, not that nothing is at home, while others match', () => {
+    home()
+    fireEvent.input(search(), { target: { value: 'lett' } })
+    expect(screen.getAllByText('No Recipe in this section matches.')).toHaveLength(2)
+    expect(screen.queryByText('Nothing is makeable from what is at home right now.')).toBeNull()
   })
 })
