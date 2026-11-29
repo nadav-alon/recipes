@@ -220,6 +220,17 @@ describe('RecipeEditor creating', () => {
   })
 })
 
+describe('RecipeEditor sections', () => {
+  it('renders no fieldset, and heads Ingredients, Prep Steps and Steps, each a named group', () => {
+    const { container } = render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    expect(container.querySelector('fieldset')).toBeNull()
+    for (const name of ['Ingredients', 'Prep Steps', 'Steps']) {
+      const group = screen.getByRole('group', { name })
+      expect(within(group).getByRole('heading', { level: 2, name })).toBeInTheDocument()
+    }
+  })
+})
+
 describe('RecipeEditor Ingredients', () => {
   it("puts an Ingredient's quantity and unit in one shared row", () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)

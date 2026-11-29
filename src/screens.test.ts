@@ -12,8 +12,12 @@ describe('screen layout', () => {
     expect(css).not.toMatch(/^(main|article|form)\s*[,{]/m)
   })
 
-  it('lets a fieldset shrink below its content so no screen scrolls sideways at phone width', () => {
-    expect(rule('fieldset')).toMatch(/min-width:\s*0/)
+  it('lets an editor section shrink below its content so no screen scrolls sideways at phone width', () => {
+    expect(rule('\\.editor-section')).toMatch(/min-width:\s*0/)
+  })
+
+  it('styles no fieldset, whose browser-default groove belongs to no theme token', () => {
+    expect(css).not.toMatch(/fieldset/)
   })
 
   it('keeps the screen column inside the viewport and wraps long text', () => {
@@ -72,8 +76,14 @@ describe('Ingredient card', () => {
     const card = rule('\\.ingredient-card')
     expect(card).toMatch(/border:\s*1px solid var\(--md-sys-color-outline-variant\)/)
     expect(card).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i)
-    expect(card).not.toMatch(/margin/) // the fieldset's own gap separates the cards
-    expect(rule('fieldset')).toMatch(/gap:\s*var\(--md-sys-spacing-\d+\)/)
+    expect(card).not.toMatch(/margin/) // the section's own gap separates the cards
+    expect(rule('\\.editor-section')).toMatch(/gap:\s*var\(--md-sys-spacing-\d+\)/)
+  })
+
+  it('has no inset from its section, and the same gap between its fields as the form has between its own', () => {
+    expect(rule('\\.editor-section')).not.toMatch(/padding|margin/)
+    expect(rule('\\.ingredient-card')).toMatch(/display:\s*flex[^}]*flex-direction:\s*column[^}]*gap:\s*var\(--md-sys-spacing-4\)/)
+    expect(rule('\\.screen')).toMatch(/gap:\s*var\(--md-sys-spacing-4\)/)
   })
 
   it('puts the name and the row controls on one line in the header', () => {

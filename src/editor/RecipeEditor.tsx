@@ -9,6 +9,7 @@ import { FieldError } from 'household-ui/ui/FieldError.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextArea } from 'household-ui/ui/TextArea.tsx'
@@ -212,8 +213,8 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
-          <fieldset>
-            <legend>Ingredients</legend>
+          <div class="editor-section" role="group" aria-label="Ingredients">
+            <SectionHeading level={2}>Ingredients</SectionHeading>
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
               <IngredientRow
@@ -241,7 +242,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             >
               Add Ingredient
             </Button>
-          </fieldset>
+          </div>
           <StepList label="Prep Step" legend="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" legend="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
         </form>
@@ -513,8 +514,8 @@ interface StepListProps {
 /** An ordered list of Prep Steps or Steps that can be added to, edited, removed and reordered. */
 function StepList({ label, legend, steps, idOf, fieldProps, onChange, onAddedKey }: StepListProps) {
   return (
-    <fieldset>
-      <legend>{legend}</legend>
+    <div class="editor-section" role="group" aria-label={legend}>
+      <SectionHeading level={2}>{legend}</SectionHeading>
       {steps.map((step, i) => {
         const row = `${label} ${i + 1}`
         return (
@@ -550,7 +551,7 @@ function StepList({ label, legend, steps, idOf, fieldProps, onChange, onAddedKey
       >
         Add {label}
       </Button>
-    </fieldset>
+    </div>
   )
 }
 
