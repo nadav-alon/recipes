@@ -72,7 +72,7 @@ export function draftOf(recipe: Recipe): RecipeDraft {
       base,
       link: linkOf(base),
       name: base.name,
-      quantity: base.quantity === undefined ? '' : String(base.quantity),
+      quantity: base.quantity === undefined ? '' : quantityText(base.quantity),
       unit: base.unit ?? '',
       prepNote: base.prepNote ?? '',
     })),
@@ -102,6 +102,25 @@ function parseQuantity(text: string): number | undefined {
       ? Number(text)
       : undefined
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+const FRACTION_DENOMINATORS = [2, 3, 4, 8]
+
+/**
+ * A stored quantity as the editor shows it: a fraction or mixed number (`1/2`, `1 1/2`) when its
+ * fractional part is exactly one of halves, thirds, quarters or eighths, otherwise plain decimal text.
+ * Whatever it returns, `parseQuantity` reads back as the same number.
+ */
+function quantityText(quantity: number): string {
+  const whole = Math.floor(quantity)
+  const rest = quantity - whole
+  for (const denominator of FRACTION_DENOMINATORS) {
+    const numerator = Math.round(rest * denominator)
+    if (numerator > 0 && numerator < denominator && parseQuantity(`${numerator}/${denominator}`) === rest) {
+      return whole === 0 ? `${numerator}/${denominator}` : `${whole} ${numerator}/${denominator}`
+    }
+  }
+  return String(quantity)
 }
 
 /** The ids of the form's fields, which a problem names and the editor puts on the inputs. */

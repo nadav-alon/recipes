@@ -107,6 +107,21 @@ describe('recipeOf quantities', () => {
   })
 })
 
+describe('draftOf quantities', () => {
+  it.each([
+    [0.5, '1/2'],
+    [1.5, '1 1/2'],
+    [0.75, '3/4'],
+    [2, '2'],
+    [2.2, '2.2'],
+    [500, '500'],
+  ])('shows the stored quantity %s as %s', (quantity, text) => {
+    const recipe = { ...stew, ingredients: [{ name: 'Salt', quantity }] } as Recipe
+    expect(draftOf(recipe).ingredients[0].quantity).toBe(text)
+    expect(recipeOf(draftOf(recipe), recipe)).toEqual(recipe)
+  })
+})
+
 describe('moved', () => {
   it('moves a row and ignores a move off either end', () => {
     expect(moved(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
