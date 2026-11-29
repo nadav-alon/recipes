@@ -25,6 +25,7 @@ export class InvalidRecipeError extends Error {
 /**
  * The single port the screens use for Recipes. Only live Recipes are ever listed: a Soft-deleted
  * Recipe disappears from `watch` and comes back through `restore`.
+ * A document that fails the schema is left out of `watch`, with a console warning naming its id and reasons.
  *
  * `update`, `softDelete` and `restore` resolve when the server acknowledges them. Offline, such a write
  * is applied to the local cache at once (`watch` shows it) but its promise stays pending until the
@@ -108,7 +109,13 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
         (snapshot) => {
           const entries: RecipeEntry[] = []
           for (const doc of snapshot.docs) {
-            const recipe = doc.data() as Recipe
+            const parsed = recipes.recipeSchema.safeParse(doc.data())
+            if (!parsed.success) {
+              const reasons = parsed.error.issues.map((i) => `${i.path.join('.') || 'recipe'}: ${i.message}`).join('; ')
+              console.warn(`Skipping invalid Recipe ${doc.id}: ${reasons}`)
+              continue
+            }
+            const recipe = parsed.data
             if (recipe.deletedAt === undefined) entries.push({ id: recipes.recipeId(doc.id), recipe })
           }
           onChange(entries)

@@ -46,6 +46,18 @@ describe('firestoreRecipeStore', () => {
       expect(entries.map((e) => [e.id, e.recipe.title])).toEqual([['pancakes', 'Pancakes']])
     })
 
+    it('skips a malformed Recipe with a warning naming its id and keeps the valid ones', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      await emulator.seed('recipes/pancakes', pancakes)
+      await emulator.seed('recipes/broken', { title: 'Broken' })
+
+      const entries = await current()
+
+      expect(entries.map((e) => e.id)).toEqual(['pancakes'])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('broken'))
+      warn.mockRestore()
+    })
+
     it('reports an empty list when there are no Recipes', async () => {
       expect(await current()).toEqual([])
     })
