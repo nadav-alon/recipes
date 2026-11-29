@@ -1,4 +1,4 @@
-import { collection, deleteField, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore'
+import { collection, deleteField, doc, FieldPath, onSnapshot, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore'
 import { recipes } from 'data-platform'
 import { setRecipeWanted } from 'data-platform/client'
 
@@ -51,8 +51,11 @@ export interface RecipeStore {
 
   /**
    * Replaces the Recipe stored under `id`; fields the schema knows that `recipe` lacks are removed. Whether the
-   * Recipe is soft-deleted, and whether it is Wanted, are left as they were: `setWanted` is the only writer of `wanted`,
-   * so a save from a stale copy cannot un-mark or re-mark it. Ingredients are replaced whole. Rejects with `InvalidRecipeError` before any write.
+   * Recipe is soft-deleted, whether it is Wanted, and which Ingredients are bought, are left as they were:
+   * `wanted` is written by `setWanted`, `boughtIngredients` by `setIngredientBought` (data-platform) and cleared by
+   * `setWanted(false)`, so a save from a stale copy cannot undo them. The one exception: when the saved first Ingredient is
+   * linked to an Item or Assumed, its Bought mark is removed, because the rules refuse a bought mark on such an Ingredient.
+   * Ingredients are replaced whole. Rejects with `InvalidRecipeError` before any write.
    */
   update(id: RecipeId, recipe: Recipe): Promise<void>
 
@@ -89,6 +92,21 @@ export function validatedFields(recipe: Recipe): Recipe {
   return fields
 }
 
+/** Fields other writers own: `update` never writes or removes them. */
+export const OTHER_WRITERS_FIELDS = ['deletedAt', 'wanted', 'boughtIngredients'] as const
+
+/** What `update` carries: `recipe` without the fields other writers own, checked against the schema. Dropping them first keeps a stale copy that still carries them from being refused. */
+export function validatedEditFields(recipe: Recipe): Recipe {
+  const edited = Object.fromEntries(Object.entries(recipe).filter(([k]) => !(OTHER_WRITERS_FIELDS as readonly string[]).includes(k))) as Recipe
+  return validatedFields(edited)
+}
+
+/** The first Ingredient's name when it is linked or Assumed, so the rules refuse a Bought mark under it; otherwise undefined. */
+export function boughtMarkToPrune(fields: Recipe): string | undefined {
+  const first = fields.ingredients[0]
+  return first !== undefined && !recipes.isUnlinked(first) ? first.name : undefined
+}
+
 function withoutUndefined<T>(value: T): T {
   if (Array.isArray(value)) return value.map(withoutUndefined) as T
   if (value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
@@ -101,8 +119,10 @@ function withoutUndefined<T>(value: T): T {
   return value
 }
 
-/** Every field the schema knows, bar `deletedAt` and `wanted`, which `update` never writes; it removes those a Recipe lacks. */
-const SCHEMA_FIELDS = Object.keys(recipes.recipeSchema.shape).filter((f) => f !== 'deletedAt' && f !== 'wanted')
+/** Every field the schema knows, bar those other writers own (`deletedAt`, `wanted`, `boughtIngredients`), which `update` never writes or removes; it removes the rest a Recipe lacks. */
+const SCHEMA_FIELDS = Object.keys(recipes.recipeSchema.shape).filter(
+  (f) => !(OTHER_WRITERS_FIELDS as readonly string[]).includes(f),
+)
 
 export function firestoreRecipeStore(db: Firestore): RecipeStore {
   const recipesCollection = collection(db, recipes.RECIPES_COLLECTION)
@@ -137,9 +157,14 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
     },
 
     async update(id, recipe) {
-      const { wanted: _wanted, ...fields } = validatedFields(recipe)
+      const fields = validatedEditFields(recipe)
       const removed = Object.fromEntries(SCHEMA_FIELDS.filter((f) => !(f in fields)).map((f) => [f, deleteField()]))
-      await updateDoc(doc(recipesCollection, id), { ...fields, ...removed })
+      const pruned = boughtMarkToPrune(fields)
+      // Field-path form: an Ingredient name may contain dots, which a plain key would read as nesting.
+      const pairs: [string | FieldPath, unknown][] = [...Object.entries({ ...fields, ...removed })]
+      if (pruned !== undefined) pairs.push([new FieldPath('boughtIngredients', pruned), deleteField()])
+      const [[first, firstValue], ...rest] = pairs as [[string | FieldPath, unknown], ...[string | FieldPath, unknown][]]
+      await updateDoc(doc(recipesCollection, id), first, firstValue, ...rest.flat())
     },
 
     async softDelete(id) {

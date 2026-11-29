@@ -30,6 +30,25 @@ describe('fakeRecipeStore', () => {
     expect(onChange.mock.lastCall?.[0]).toHaveLength(2)
   })
 
+  it('leaves boughtIngredients and wanted as they were on update, whatever the saved copy carries', async () => {
+    const id = recipes.recipeId('pancakes')
+    const store = fakeRecipeStore([{ id, recipe: { ...pancakes, wanted: true, boughtIngredients: { Salt: true } } }])
+    const onChange = vi.fn()
+    store.watch(onChange)
+
+    await store.update(id, { ...pancakes, title: 'Renamed', boughtIngredients: { Pepper: true } })
+    expect(onChange.mock.lastCall?.[0][0].recipe).toEqual({
+      ...pancakes,
+      title: 'Renamed',
+      wanted: true,
+      boughtIngredients: { Salt: true },
+    })
+
+    await store.setWanted(id, false)
+    await store.update(id, { ...pancakes, title: 'Again', boughtIngredients: { Salt: true } })
+    expect(onChange.mock.lastCall?.[0][0].recipe).toEqual({ ...pancakes, title: 'Again' })
+  })
+
   it('marks a Recipe Wanted, and clears boughtIngredients when it is marked not Wanted', async () => {
     const id = recipes.recipeId('pancakes')
     const store = fakeRecipeStore([{ id, recipe: { ...pancakes, boughtIngredients: { Salt: true } } }])
