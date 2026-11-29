@@ -42,7 +42,7 @@ const SCHEMA_REFUSED = {
   recipe: { title: 'Odd', ingredients: [{ name: 'Salt', assumed: false }], prepSteps: [], steps: [] },
 } as unknown as RecipeEntry
 /** The header of an Ingredient's card: its name and its Move and Remove controls. */
-const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.ingredient-card-header')
+const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.row-card-header')
 const openPicker = (row: string) => fireEvent.click(screen.getByRole('button', { name: `Choose Item for ${row}` }))
 const pickerRow = (name: string) => screen.getByRole('button', { name })
 const search = () => within(screen.getByRole('dialog')).getByLabelText('Search Items')
@@ -94,189 +94,6 @@ describe('RecipeEditor focus after Add', () => {
     expect(field('Ingredient 1 name')).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
     expect(field('Ingredient 2 name')).toHaveFocus()
-  })
-
-  it.each([
-    ['Prep Step', 'Add Prep Step'],
-    ['Step', 'Add Step'],
-  ])('focuses the new %s’s text after %s, each time', (row, add) => {
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
-    fireEvent.click(screen.getByRole('button', { name: add }))
-    expect(field(`${row} 1 text`)).toHaveFocus()
-    fireEvent.click(screen.getByRole('button', { name: add }))
-    expect(field(`${row} 2 text`)).toHaveFocus()
-  })
-})
-
-describe('RecipeEditor Save placement', () => {
-  it('puts Save in the top app bar, outside the form, and it still submits the form', async () => {
-    const onCreated = vi.fn()
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onCreated={onCreated} />)
-    const save = screen.getByRole('button', { name: 'Save' })
-    expect(save.parentElement).toBe(within(screen.getByRole('banner')).getByRole('heading').nextElementSibling)
-    expect(save.closest('form')).toBeNull()
-    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
-    fireEvent.click(save)
-    await waitFor(() => expect(onCreated).toHaveBeenCalled())
-  })
-})
-
-describe('RecipeEditor Delete Recipe placement', () => {
-  it('puts Delete Recipe in the top app bar before Save, and not in the form', () => {
-    const entry: RecipeEntry = {
-      id: recipes.recipeId('stew'),
-      recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
-    }
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entry} />)
-    const bar = within(screen.getByRole('banner'))
-    const del = bar.getByRole('button', { name: 'Delete Recipe' })
-    expect(del.nextElementSibling).toBe(bar.getByRole('button', { name: 'Save' }))
-    const form = screen.getByLabelText('Title').closest('form')!
-    expect(within(form).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
-  })
-})
-
-describe('RecipeEditor refused saves', () => {
-  it('moves focus to the messages when a save is blocked by no field, then again on the next blocked save', () => {
-    render(<RecipeEditor store={fakeRecipeStore([SCHEMA_REFUSED])} itemsPort={itemsPort()} entry={SCHEMA_REFUSED} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    const alert = screen.getByRole('alert')
-    expect(alert.closest('[tabindex]')).toHaveFocus()
-
-    screen.getByLabelText('Title').focus()
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(alert.closest('[tabindex]')).toHaveFocus()
-  })
-
-  it('moves focus to the messages when the store refuses the save', async () => {
-    const store = fakeRecipeStore()
-    vi.spyOn(store, 'create').mockRejectedValue(new Error('No write for you'))
-    render(<RecipeEditor store={store} itemsPort={itemsPort()} />)
-    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('No write for you')
-    expect(alert.closest('.recipe-messages')).not.toBeNull()
-    await waitFor(() => expect(alert.closest('[tabindex]')).toHaveFocus())
-  })
-})
-
-describe('RecipeEditor creating', () => {
-  it('saves a Recipe leaving out a blank Prep Step and a trailing blank Step, and reopens without them', async () => {
-    const store = fakeRecipeStore()
-    const onSaved = vi.fn()
-    const { unmount } = render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
-    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
-    fireEvent.input(field('Step 1 text'), { target: { value: 'Boil' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Add Prep Step' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(onSaved).toHaveBeenCalled())
-    expect(stored(store)[0].recipe.steps).toEqual(['Boil'])
-    expect(stored(store)[0].recipe.prepSteps).toEqual([])
-
-    unmount()
-    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
-    expect(field('Step 1 text')).toHaveValue('Boil')
-    expect(screen.queryByLabelText('Step 2 text')).toBeNull()
-    expect(screen.queryByLabelText('Prep Step 1 text')).toBeNull()
-  })
-
-  it('reports the new Recipe\'s id once the store has created it', async () => {
-    const store = fakeRecipeStore()
-    const onCreated = vi.fn()
-    render(<RecipeEditor store={store} itemsPort={itemsPort()} onCreated={onCreated} />)
-    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(stored(store)[0].id))
-  })
-
-  it('saves the title, Servings, source URL and notes as a new Recipe', async () => {
-    const store = fakeRecipeStore()
-    const onSaved = vi.fn()
-    render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
-    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
-    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
-    fireEvent.input(screen.getByLabelText('Source URL'), { target: { value: 'https://example.com/p' } })
-    fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'Rest the batter' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(onSaved).toHaveBeenCalled())
-    expect(stored(store).map((e) => e.recipe)).toEqual([
-      {
-        title: 'Pancakes',
-        ingredients: [],
-        prepSteps: [],
-        steps: [],
-        servings: 4,
-        sourceUrl: 'https://example.com/p',
-        notes: 'Rest the batter',
-      },
-    ])
-  })
-})
-
-describe('RecipeEditor Ingredients', () => {
-  it("puts an Ingredient's quantity and unit in one shared row", () => {
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
-    const row = field('Ingredient 1 quantity').closest('.quantity-unit')
-    expect(row).not.toBeNull()
-    expect(row?.contains(field('Ingredient 1 unit'))).toBe(true)
-    expect(row?.contains(field('Ingredient 1 name'))).toBe(false)
-  })
-
-  it("shows short visible labels on an Ingredient's fields and keeps the row in their accessible names", () => {
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
-    const row = within(screen.getByRole('group', { name: 'Ingredient 1' }))
-    for (const [visible, accessible] of [
-      ['Name', 'Ingredient 1 name'],
-      ['Quantity', 'Ingredient 1 quantity'],
-      ['Unit', 'Ingredient 1 unit'],
-      ['Prep note', 'Ingredient 1 prep note'],
-    ]) {
-      expect(row.getByText(visible, { selector: 'label' })).toHaveAttribute('for', row.getByLabelText(accessible).id)
-    }
-  })
-
-  it("heads an Ingredient's card with its name as typed, or its position while it has none, beside Move and Remove", () => {
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
-    const card = screen.getByRole('group', { name: 'Ingredient 1' })
-    const header = headerOf(card)
-    expect(header).not.toBeNull()
-    expect(header).toHaveTextContent('Ingredient 1')
-    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Sriracha' } })
-    expect(header).toHaveTextContent('Sriracha')
-    expect(header).not.toHaveTextContent('Ingredient 1')
-    const inHeader = within(header as HTMLElement)
-    expect(inHeader.getByRole('button', { name: 'Move Ingredient 1 down' })).toBeInTheDocument()
-    expect(inHeader.getByRole('button', { name: 'Move Ingredient 1 up' })).toBeInTheDocument()
-    expect(inHeader.getByRole('button', { name: 'Remove Ingredient 1' })).toBeInTheDocument()
-    expect(header?.contains(field('Ingredient 1 name'))).toBe(false)
-    expect(card.contains(field('Ingredient 1 name'))).toBe(true)
-    expect(card.lastElementChild?.classList.contains('row-controls')).toBe(false)
-    expect(card.querySelectorAll('.row-controls')).toHaveLength(1)
-    expect(header?.querySelectorAll('.row-controls')).toHaveLength(1)
-    for (const name of ['Ingredient 1 quantity', 'Ingredient 1 unit', 'Ingredient 1 prep note', 'Ingredient 1 assumed'])
-      expect(card.contains(field(name))).toBe(true)
-    expect(card.contains(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' }))).toBe(true)
-  })
-
-  it.each([
-    ['Prep Step', 'Add Prep Step'],
-    ['Step', 'Add Step'],
-  ])("shows no row number in a %s textarea's visible label but keeps it in the accessible name", (kind, addButton) => {
-    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: addButton }))
-    const row = within(screen.getByRole('group', { name: `${kind} 1` }))
-    expect(row.getByText('Text', { selector: 'label' })).toHaveAttribute('for', row.getByRole('textbox', { name: `${kind} 1 text` }).id)
   })
 
   it('adds Ingredients with a quantity, a unit from the fixed set and a prep note', async () => {
@@ -372,9 +189,9 @@ describe.each([
     fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Stew' } })
     for (const [i, text] of ['Chop', 'Brown', 'Simmer', 'Oops'].entries()) {
       fireEvent.click(screen.getByRole('button', { name: `Add ${label}` }))
-      fireEvent.input(screen.getByLabelText(`${label} ${i + 1} text`), { target: { value: text } })
+      fireEvent.input(screen.getByRole('textbox', { name: `${label} ${i + 1}` }), { target: { value: text } })
     }
-    fireEvent.input(screen.getByLabelText(`${label} 2 text`), { target: { value: 'Brown well' } })
+    fireEvent.input(screen.getByRole('textbox', { name: `${label} 2` }), { target: { value: 'Brown well' } })
     fireEvent.click(screen.getByRole('button', { name: `Move ${label} 3 up` }))
     fireEvent.click(screen.getByRole('button', { name: `Move ${label} 1 down` }))
     fireEvent.click(screen.getByRole('button', { name: `Remove ${label} 4` }))
@@ -794,6 +611,228 @@ describe('RecipeEditor Ingredients linked to a soft-deleted Item', () => {
 })
 
 describe('RecipeEditor step textareas', () => {
+  it.each([
+    ['Prep Step', 'Add Prep Step'],
+    ['Step', 'Add Step'],
+  ])('focuses the new %s’s text after %s, each time', (row, add) => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: add }))
+    expect(screen.getByRole('textbox', { name: `${row} 1` })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: add }))
+    expect(screen.getByRole('textbox', { name: `${row} 2` })).toHaveFocus()
+  })
+})
+
+describe('RecipeEditor Save placement', () => {
+  it('puts Save in the top app bar, outside the form, and it still submits the form', async () => {
+    const onCreated = vi.fn()
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onCreated={onCreated} />)
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(save.parentElement).toBe(within(screen.getByRole('banner')).getByRole('heading').nextElementSibling)
+    expect(save.closest('form')).toBeNull()
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+  })
+})
+
+describe('RecipeEditor Delete Recipe placement', () => {
+  it('puts Delete Recipe in the top app bar before Save, and not in the form', () => {
+    const entry: RecipeEntry = {
+      id: recipes.recipeId('stew'),
+      recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
+    }
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entry} />)
+    const bar = within(screen.getByRole('banner'))
+    const del = bar.getByRole('button', { name: 'Delete Recipe' })
+    expect(del.nextElementSibling).toBe(bar.getByRole('button', { name: 'Save' }))
+    const form = screen.getByLabelText('Title').closest('form')!
+    expect(within(form).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
+  })
+})
+
+describe('RecipeEditor refused saves', () => {
+  it('moves focus to the messages when a save is blocked by no field, then again on the next blocked save', () => {
+    render(<RecipeEditor store={fakeRecipeStore([SCHEMA_REFUSED])} itemsPort={itemsPort()} entry={SCHEMA_REFUSED} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const alert = screen.getByRole('alert')
+    expect(alert.closest('[tabindex]')).toHaveFocus()
+
+    screen.getByLabelText('Title').focus()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(alert.closest('[tabindex]')).toHaveFocus()
+  })
+
+  it('moves focus to the messages when the store refuses the save', async () => {
+    const store = fakeRecipeStore()
+    vi.spyOn(store, 'create').mockRejectedValue(new Error('No write for you'))
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('No write for you')
+    expect(alert.closest('.recipe-messages')).not.toBeNull()
+    await waitFor(() => expect(alert.closest('[tabindex]')).toHaveFocus())
+  })
+})
+
+describe('RecipeEditor creating', () => {
+  it('saves a Recipe leaving out a blank Prep Step and a trailing blank Step, and reopens without them', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    const { unmount } = render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    fireEvent.input(screen.getByRole('textbox', { name: 'Step 1' }), { target: { value: 'Boil' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Prep Step' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(stored(store)[0].recipe.steps).toEqual(['Boil'])
+    expect(stored(store)[0].recipe.prepSteps).toEqual([])
+
+    unmount()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    expect(screen.getByRole('textbox', { name: 'Step 1' })).toHaveValue('Boil')
+    expect(screen.queryByRole('textbox', { name: 'Step 2' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Prep Step 1' })).toBeNull()
+  })
+
+  it('reports the new Recipe\'s id once the store has created it', async () => {
+    const store = fakeRecipeStore()
+    const onCreated = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} onCreated={onCreated} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(stored(store)[0].id))
+  })
+
+  it('saves the title, Servings, source URL and notes as a new Recipe', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Pancakes' } })
+    fireEvent.input(screen.getByLabelText('Servings'), { target: { value: '4' } })
+    fireEvent.input(screen.getByLabelText('Source URL'), { target: { value: 'https://example.com/p' } })
+    fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'Rest the batter' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(stored(store).map((e) => e.recipe)).toEqual([
+      {
+        title: 'Pancakes',
+        ingredients: [],
+        prepSteps: [],
+        steps: [],
+        servings: 4,
+        sourceUrl: 'https://example.com/p',
+        notes: 'Rest the batter',
+      },
+    ])
+  })
+})
+
+describe('RecipeEditor sections', () => {
+  it('renders no fieldset, and heads Ingredients, Prep Steps and Steps, each a named group', () => {
+    const { container } = render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    expect(container.querySelector('fieldset')).toBeNull()
+    for (const name of ['Ingredients', 'Prep Steps', 'Steps']) {
+      const group = screen.getByRole('group', { name })
+      expect(within(group).getByRole('heading', { level: 2, name })).toBeInTheDocument()
+      expect(group).not.toHaveAttribute('aria-label') // named by its heading, so a screen reader says the name once
+    }
+  })
+})
+
+describe('RecipeEditor Ingredients', () => {
+  it("puts an Ingredient's quantity and unit in one shared row", () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    const row = field('Ingredient 1 quantity').closest('.quantity-unit')
+    expect(row).not.toBeNull()
+    expect(row?.contains(field('Ingredient 1 unit'))).toBe(true)
+    expect(row?.contains(field('Ingredient 1 name'))).toBe(false)
+  })
+
+  it("shows short visible labels on an Ingredient's fields and keeps the row in their accessible names", () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    const row = within(screen.getByRole('group', { name: 'Ingredient 1' }))
+    for (const [visible, accessible] of [
+      ['Name', 'Ingredient 1 name'],
+      ['Quantity', 'Ingredient 1 quantity'],
+      ['Unit', 'Ingredient 1 unit'],
+      ['Prep note', 'Ingredient 1 prep note'],
+    ]) {
+      expect(row.getByText(visible, { selector: 'label' })).toHaveAttribute('for', row.getByLabelText(accessible).id)
+    }
+  })
+
+  it("heads an Ingredient's card with its name as typed, or its position while it has none, beside Move and Remove", () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    const card = screen.getByRole('group', { name: 'Ingredient 1' })
+    const header = headerOf(card)
+    expect(header).not.toBeNull()
+    expect(header).toHaveTextContent('Ingredient 1')
+    fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Sriracha' } })
+    expect(header).toHaveTextContent('Sriracha')
+    expect(header).not.toHaveTextContent('Ingredient 1')
+    const inHeader = within(header as HTMLElement)
+    expect(inHeader.getByRole('button', { name: 'Move Ingredient 1 down' })).toBeInTheDocument()
+    expect(inHeader.getByRole('button', { name: 'Move Ingredient 1 up' })).toBeInTheDocument()
+    expect(inHeader.getByRole('button', { name: 'Remove Ingredient 1' })).toBeInTheDocument()
+    expect(header?.contains(field('Ingredient 1 name'))).toBe(false)
+    expect(card.contains(field('Ingredient 1 name'))).toBe(true)
+    expect(card.lastElementChild?.classList.contains('row-controls')).toBe(false)
+    expect(card.querySelectorAll('.row-controls')).toHaveLength(1)
+    expect(header?.querySelectorAll('.row-controls')).toHaveLength(1)
+    for (const name of ['Ingredient 1 quantity', 'Ingredient 1 unit', 'Ingredient 1 prep note', 'Ingredient 1 assumed'])
+      expect(card.contains(field(name))).toBe(true)
+    expect(card.contains(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' }))).toBe(true)
+  })
+
+  it.each([
+    ['Prep Step', 'Add Prep Step'],
+    ['Step', 'Add Step'],
+  ])("labels a %s textarea with its row number, in a header that carries Move and Remove at the end", (kind, addButton) => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
+    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button', { name: addButton }))
+    const card = screen.getByRole('group', { name: `${kind} 1` })
+    const row = within(card)
+    expect(row.queryByText('Text')).toBeNull()
+    const header = headerOf(card)
+    const title = within(header!).getByText(`${kind} 1`, { selector: 'label' })
+    expect(title).toHaveAttribute('for', row.getByRole('textbox', { name: `${kind} 1` }).id)
+    expect(header?.lastElementChild).toHaveClass('row-controls')
+    expect(card.querySelectorAll('.row-controls')).toHaveLength(1)
+    expect(header?.contains(row.getByRole('textbox'))).toBe(false)
+    expect([...card.querySelector('.row-controls')!.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual([
+      `Move ${kind} 1 up`, `Move ${kind} 1 down`, `Remove ${kind} 1`,
+    ])
+  })
+
+  it.each([
+    ['Prep Step', 'Add Prep Step'],
+    ['Step', 'Add Step'],
+  ])('renumbers the %s textareas when a row moves or is removed', (kind, addButton) => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} onSaved={vi.fn()} />)
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByRole('button', { name: addButton }))
+      fireEvent.input(screen.getByRole('textbox', { name: `${kind} ${i + 1}` }), { target: { value: `s${i + 1}` } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: `Move ${kind} 3 up` }))
+    expect(screen.getByRole('textbox', { name: `${kind} 2` })).toHaveValue('s3')
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${kind} 1` }))
+    expect(screen.getByRole('textbox', { name: `${kind} 1` })).toHaveValue('s3')
+    expect(screen.getByRole('textbox', { name: `${kind} 2` })).toHaveValue('s2')
+    expect(screen.queryByRole('textbox', { name: `${kind} 3` })).toBeNull()
+  })
+
   it('puts every Prep Step and Step textarea in a .step-row, and the Notes textarea outside one', () => {
     render(
       <RecipeEditor
@@ -802,7 +841,7 @@ describe('RecipeEditor step textareas', () => {
         entry={{ id: recipes.recipeId('r1'), recipe: { title: 'X', ingredients: [], prepSteps: ['Cube'], steps: ['Simmer', 'Serve'] } }}
       />,
     )
-    for (const name of ['Prep Step 1 text', 'Step 1 text', 'Step 2 text']) expect(field(name).closest('.step-row')).not.toBeNull()
+    for (const name of ['Prep Step 1', 'Step 1', 'Step 2']) expect(screen.getByRole('textbox', { name }).closest('.step-row')).not.toBeNull()
     expect(field('Notes').closest('.step-row')).toBeNull()
   })
 })

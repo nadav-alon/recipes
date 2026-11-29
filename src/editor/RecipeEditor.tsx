@@ -9,6 +9,7 @@ import { FieldError } from 'household-ui/ui/FieldError.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextArea } from 'household-ui/ui/TextArea.tsx'
@@ -75,10 +76,10 @@ export interface RecipeEditorProps {
 /** The editor's form, which Save in the top app bar submits from outside it. */
 const FORM_ID = 'recipe-editor-form'
 
-/** The form that creates a Recipe, or edits `entry`. */
 /** Whether a problem is about no one field, so it shows under the app bar and stays until the next Save. */
 const isFieldless = (problem: Problem) => problem.field === undefined
 
+/** The form that creates a Recipe, or edits `entry`. */
 export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSaveFailed, onCreated, onDeleted }: RecipeEditorProps) {
   const online = useOnline()
   const seed = initial ?? entry?.recipe
@@ -212,8 +213,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
-          <fieldset>
-            <legend>Ingredients</legend>
+          <EditorSection heading="Ingredients">
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
               <IngredientRow
@@ -241,9 +241,9 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             >
               Add Ingredient
             </Button>
-          </fieldset>
-          <StepList label="Prep Step" legend="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
-          <StepList label="Step" legend="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
+          </EditorSection>
+          <StepList label="Prep Step" heading="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
+          <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
         </form>
       </TopAppBar>
     </>
@@ -282,11 +282,10 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
     onChange({ link: ticked ? ASSUMED : linkBeforeAssumed })
   }
   return (
-    <div class="ingredient-card" role="group" aria-label={row}>
-      <div class="ingredient-card-header">
-        <span class="ingredient-card-title">{ingredient.name.trim() === '' ? row : ingredient.name}</span>
-        <RowControls label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove} />
-      </div>
+    <div class="row-card" role="group" aria-label={row}>
+      <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
+        {ingredient.name.trim() === '' ? row : ingredient.name}
+      </RowCardHeader>
       <TextField label="Name" aria-label={`${row} name`} data-row-key={ingredient.key}
         {...fieldProps(fieldId.ingredient(ingredient, 'name'))}
         value={ingredient.name} onInput={(e) => onChange({ name: e.currentTarget.value })} />
@@ -499,7 +498,8 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
 interface StepListProps {
   /** Singular name of a row, as in "Step 2". */
   readonly label: string
-  readonly legend: string
+  /** The section's heading, which also names its group. */
+  readonly heading: string
   readonly steps: readonly StepDraft[]
   /** The id of a row's text field. */
   readonly idOf: (step: StepDraft) => string
@@ -511,17 +511,25 @@ interface StepListProps {
 }
 
 /** An ordered list of Prep Steps or Steps that can be added to, edited, removed and reordered. */
-function StepList({ label, legend, steps, idOf, fieldProps, onChange, onAddedKey }: StepListProps) {
+function StepList({ label, heading, steps, idOf, fieldProps, onChange, onAddedKey }: StepListProps) {
   return (
-    <fieldset>
-      <legend>{legend}</legend>
+    <EditorSection heading={heading}>
       {steps.map((step, i) => {
         const row = `${label} ${i + 1}`
         return (
           <div key={step.key} class="step-row" role="group" aria-label={row}>
+            <RowCardHeader
+              label={row}
+              first={i === 0}
+              last={i === steps.length - 1}
+              onMove={(by) => onChange(moved(steps, i, i + by))}
+              onRemove={() => onChange(without(steps, i))}
+            >
+              <label for={idOf(step)}>{row}</label>
+            </RowCardHeader>
             <TextArea
-              label="Text"
-              aria-label={`${row} text`}
+              label={row}
+              aria-label={row}
               data-row-key={step.key}
               {...fieldProps(idOf(step))}
               value={step.text}
@@ -529,13 +537,6 @@ function StepList({ label, legend, steps, idOf, fieldProps, onChange, onAddedKey
                 const text = e.currentTarget.value
                 onChange(updated(steps, i, { text }))
               }}
-            />
-            <RowControls
-              label={row}
-              first={i === 0}
-              last={i === steps.length - 1}
-              onMove={(by) => onChange(moved(steps, i, i + by))}
-              onRemove={() => onChange(without(steps, i))}
             />
           </div>
         )
@@ -550,7 +551,35 @@ function StepList({ label, legend, steps, idOf, fieldProps, onChange, onAddedKey
       >
         Add {label}
       </Button>
-    </fieldset>
+    </EditorSection>
+  )
+}
+
+/** A named group of the editor's form: a heading, which names the group, over its rows and Add button. */
+function EditorSection({ heading, children }: { heading: string; children: ComponentChildren }) {
+  const headingId = useUniqueId()
+  return (
+    <div class="editor-section" role="group" aria-labelledby={headingId}>
+      <div id={headingId}>
+        <SectionHeading level={2}>{heading}</SectionHeading>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+interface RowCardHeaderProps extends RowControlsProps {
+  /** The card's title: its row's name, or what stands for it. */
+  readonly children: ComponentChildren
+}
+
+/** A row's card header: its title, then the row's Move and Remove controls, on one line. */
+function RowCardHeader({ children, ...controls }: RowCardHeaderProps) {
+  return (
+    <div class="row-card-header">
+      <span class="row-card-title">{children}</span>
+      <RowControls {...controls} />
+    </div>
   )
 }
 

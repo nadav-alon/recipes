@@ -49,14 +49,13 @@
   }
 }
 
-/* A fieldset's default minimum width is its content's, which would push a long field past the viewport. */
-fieldset {
+/* A section of the editor (Ingredients, Prep Steps, Steps): its heading, rows and Add button in a column that runs to the screen's
+   content margin. It may shrink below its content so a long field never pushes past the viewport. */
+.editor-section {
   display: flex;
   flex-direction: column;
   gap: var(--md-sys-spacing-4);
   min-width: 0;
-  margin: 0;
-  padding: var(--md-sys-spacing-4);
 }
 
 h2 {
@@ -109,14 +108,30 @@ textarea {
   }
 }
 
-/* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px,
-   set apart from the field above. */
+/* A Prep Step or Step is its header (its number and controls) over its textarea, set apart like the fields of a form. */
+.step-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+/* A Prep Step or Step's number is in its header, so the textarea's label stays for assistive tech only. */
+.step-row .ui-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px.
+   The card's gap sets it apart from the field above. */
 .catalogue-hand-off {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--md-sys-spacing-1);
-  margin-top: var(--md-sys-spacing-2);
 }
 
 .catalogue-hand-off p {
@@ -155,21 +170,34 @@ main.screen.sign-in .ui-button {
 }
 
 /* An Ingredient sits in its own outlined card so one row's controls are not read as the next row's. */
-.ingredient-card {
+.row-card {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-medium);
   padding: var(--md-sys-spacing-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
 }
 
-/* The card's name and its Move and Remove controls share one line; a long name wraps instead of pushing them out. */
-.ingredient-card-header {
+/* The card's gap is the only space between its children, and its buttons keep their own width instead of stretching. */
+.row-card > p,
+.row-card > ul {
+  margin: 0;
+}
+
+.row-card > .ui-button {
+  align-self: flex-start;
+}
+
+/* A row's name and its Move and Remove controls share one line; a long name wraps instead of pushing them out. */
+.row-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--md-sys-spacing-2);
 }
 
-.ingredient-card-title {
+.row-card-title {
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 500;
