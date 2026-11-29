@@ -826,7 +826,7 @@ describe('App Catalogue return loading and Retry', () => {
 
 describe('App offline banner', () => {
   const OFFLINE = "You're offline. Changes are saved on this device and sync when you're back online."
-  const hashes = [HOME_HREF, recipeHref(r1), editRecipeHref(r1), NEW_RECIPE_HREF]
+  const hashes = [HOME_HREF, recipeHref(r1), editRecipeHref(r1), NEW_RECIPE_HREF, catalogueReturnHref(r1, 0, 'Egg')]
 
   it.each(hashes)('shows on %s while offline and goes when back online', (hash) => {
     location.hash = hash
@@ -861,5 +861,20 @@ describe('App offline banner', () => {
     )
     fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Want to make' })).toBeChecked())
+  })
+  it('does not refuse "Actually out" while offline', async () => {
+    location.hash = recipeHref(r1)
+    const egg = core.itemId('egg')
+    const recipeStore = fakeRecipeStore([
+      { id: r1, recipe: { title: 'Omelette', ingredients: [{ name: 'Egg', itemId: egg }], prepSteps: [], steps: ['Whisk'] } },
+    ])
+    const itemsPort = fakeItemsPort([{ id: egg, name: 'Egg', state: 'enough', deleted: false }])
+    render(
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <App recipeStore={recipeStore} itemsPort={itemsPort} />
+      </ConnectivityProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark Egg as out' }))
+    await waitFor(() => expect(itemsPort.stateHistory(egg)).toEqual(['out']))
   })
 })
