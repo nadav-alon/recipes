@@ -808,7 +808,7 @@ describe('RecipeEditor step textareas', () => {
 })
 
 describe('RecipeEditor item picker search bar', () => {
-  it('empties the search with the themed Clear search button, not the native cancel button', () => {
+  it("renders household-ui's SearchBar input, whose Clear search button empties the search", () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
     fireEvent.input(field('Ingredient 1 name'), { target: { value: 'Milk' } })
@@ -827,7 +827,7 @@ describe('RecipeEditor item picker without an Ingredient name', () => {
     openPicker('Ingredient 1')
     expect(search()).toHaveValue('')
     expect(screen.getByRole('dialog', { name: 'Choose an Item for Ingredient 1' })).toBeInTheDocument()
-    expect(screen.queryAllByRole('button', { name: /enough|running low|out/ })).toHaveLength(0)
+    expect(within(screen.getByRole('dialog')).queryAllByRole('button', { name: /^(Milk|Oat milk|Flour|Beef)$/ })).toHaveLength(0)
   })
 })
 
