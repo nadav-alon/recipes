@@ -225,9 +225,10 @@ describe('RecipeView sections', () => {
       />,
     )
     expect(screen.getByText(/Servings: 4/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://example.com/p')
-    expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute('target', '_blank')
-    expect(screen.getByRole('link', { name: 'Source' })).toHaveAttribute('rel', 'noopener')
+    const source = screen.getByRole('link', { name: 'Source' })
+    expect(source).toHaveAttribute('href', 'https://example.com/p')
+    expect(source).toHaveAttribute('target', '_blank')
+    expect(source).toHaveAttribute('rel', 'noopener')
     expect(screen.getByText('Rest the batter')).toBeInTheDocument()
   })
 
