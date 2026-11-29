@@ -1,5 +1,5 @@
 import { recipes } from 'data-platform'
-import { validatedEditFields, validatedFields, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipe-store.ts'
+import { boughtMarkToPrune, validatedEditFields, validatedFields, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipe-store.ts'
 
 /** A `RecipeStore` whose watches can be made to fail, to exercise a screen's error path. */
 export interface FakeRecipeStore extends RecipeStore {
@@ -66,10 +66,12 @@ export function fakeRecipeStore(initial: readonly RecipeEntry[] = []): FakeRecip
       const fields = validatedEditFields(recipe)
       const entry = existing(id)
       const { wanted, boughtIngredients } = entry.recipe
+      const pruned = boughtMarkToPrune(fields)
+      const kept = Object.fromEntries(Object.entries(boughtIngredients ?? {}).filter(([name]) => name !== pruned))
       entry.recipe = {
         ...fields,
         ...(wanted === true ? { wanted } : {}),
-        ...(boughtIngredients !== undefined ? { boughtIngredients } : {}),
+        ...(boughtIngredients !== undefined ? { boughtIngredients: kept } : {}),
       }
       notify()
     },

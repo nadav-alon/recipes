@@ -119,7 +119,10 @@ describe('firestoreRecipeStore', () => {
 
       const [entry] = await current()
       expect(entry?.id).toBe(id)
-      expect(entry?.recipe).toEqual({ ...pancakes, title: 'Thick pancakes' })
+      // Pruning a first Ingredient's Bought mark by field path leaves an empty map behind when none was there.
+      const { boughtIngredients, ...rest } = entry?.recipe ?? {}
+      expect(boughtIngredients ?? {}).toEqual({})
+      expect(rest).toEqual({ ...pancakes, title: 'Thick pancakes' })
     })
 
     it('refuses an invalid Recipe without a write', async () => {
@@ -195,7 +198,7 @@ describe('firestoreRecipeStore', () => {
       expect((await recipeWhen((r) => r.title === 'Stale again')).wanted).toBeUndefined()
     })
 
-    it('is not overwritten in boughtIngredients by an update from a copy made before a tick', async () => {
+    it('is not overwritten in boughtIngredients by an update from a copy made before an Ingredient was marked bought', async () => {
       const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt' }] })
       await waitForPendingWrites(alice)
       await store.setWanted(id, true)
@@ -206,6 +209,32 @@ describe('firestoreRecipeStore', () => {
       await store.update(id, { ...stale, title: 'Saved from the editor' })
       const saved = await recipeWhen((r) => r.title === 'Saved from the editor')
       expect(saved.boughtIngredients).toEqual({ Salt: true })
+    })
+
+    it('lets an update succeed that links the bought first Ingredient to an Item, dropping its Bought mark', async () => {
+      const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt' }] })
+      await waitForPendingWrites(alice)
+      await store.setWanted(id, true)
+      const stale = await recipeWhen((r) => r.wanted === true)
+      await setIngredientBought(alice, id, 'Salt', true)
+      await recipeWhen((r) => r.boughtIngredients?.Salt === true)
+
+      await store.update(id, { ...stale, title: 'Linked', ingredients: [{ name: 'Salt', itemId: core.itemId('salt') }] })
+      const saved = await recipeWhen((r) => r.title === 'Linked')
+      expect(saved.boughtIngredients ?? {}).toEqual({})
+    })
+
+    it('lets an update succeed that marks the bought first Ingredient Assumed', async () => {
+      const id = await store.create({ ...pancakes, ingredients: [{ name: 'Salt' }] })
+      await waitForPendingWrites(alice)
+      await store.setWanted(id, true)
+      const stale = await recipeWhen((r) => r.wanted === true)
+      await setIngredientBought(alice, id, 'Salt', true)
+      await recipeWhen((r) => r.boughtIngredients?.Salt === true)
+
+      await store.update(id, { ...stale, title: 'Assumed', ingredients: [{ name: 'Salt', assumed: true }] })
+      const saved = await recipeWhen((r) => r.title === 'Assumed')
+      expect(saved.boughtIngredients ?? {}).toEqual({})
     })
 
     it('lets an update from a copy that still carries boughtIngredients succeed once the Recipe is not Wanted', async () => {
