@@ -335,3 +335,48 @@ describe('HomeScreen loading and Retry', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
 })
+
+describe('HomeScreen search', () => {
+  const store = () =>
+    fakeRecipeStore([
+      entry('1', 'Pancakes', [{ name: 'Flour', item: 'flour' }]),
+      entry('2', 'Salad', [{ name: 'Lettuce' }]),
+    ])
+  const home = () => render(<HomeScreen recipeStore={store()} itemsPort={fakeItemsPort([item('flour', 'enough')])} />)
+  const search = () => screen.getByRole('searchbox', { name: 'Search Recipes' })
+  const shown = () => screen.getAllByRole('link').map((l) => l.textContent)
+
+  it('filters every section to Recipes whose title or Ingredient name contains the text, ignoring case', () => {
+    home()
+    fireEvent.input(search(), { target: { value: 'LETT' } })
+    expect(shown()).toEqual([expect.stringContaining('Salad')])
+    fireEvent.input(search(), { target: { value: 'pan' } })
+    expect(shown()).toEqual([expect.stringContaining('Pancakes')])
+  })
+
+  it('restores the sections when the search is cleared', () => {
+    home()
+    fireEvent.input(search(), { target: { value: 'salad' } })
+    fireEvent.input(search(), { target: { value: '' } })
+    expect(shown()).toHaveLength(2)
+  })
+
+  it('says no Recipe matches, hides the sections, and drops it once the search is cleared', () => {
+    home()
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByRole('status')).toHaveTextContent('No Recipe matches “zzz”.')
+    expect(screen.queryByRole('heading', { name: 'Makeable' })).toBeNull()
+    expect(screen.queryByText('Nothing is makeable from what is at home right now.')).toBeNull()
+    fireEvent.input(search(), { target: { value: '' } })
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Makeable' })).toBeInTheDocument()
+  })
+
+  it('says a section has no matching Recipe, not that nothing is at home, while others match', () => {
+    home()
+    fireEvent.input(search(), { target: { value: 'lett' } })
+    expect(screen.getAllByText('No Recipe in this section matches.')).toHaveLength(2)
+    expect(screen.queryByText('Nothing is makeable from what is at home right now.')).toBeNull()
+  })
+})

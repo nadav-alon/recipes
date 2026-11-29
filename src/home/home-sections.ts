@@ -15,10 +15,31 @@ export interface HomeSections {
   other: ClassifiedEntry[]
 }
 
-/** Splits the live Recipes into the home screen's three sections; each Recipe lands in exactly one. */
-export function homeSections(entries: readonly RecipeEntry[], items: ItemsById): HomeSections {
+/** Whether `query` is a real search: anything but blank. The one place that rule lives. */
+export function isSearching(query: string): boolean {
+  return query.trim() !== ''
+}
+
+/** Whether no section holds a Recipe. */
+export function isEmpty(sections: HomeSections): boolean {
+  return Object.values(sections).every((list) => list.length === 0)
+}
+
+/** Whether the Recipe's title or any Ingredient's display name contains `query`, ignoring case. Blank matches everything. */
+function matchesSearch(entry: RecipeEntry, query: string): boolean {
+  if (!isSearching(query)) return true
+  const needle = query.trim().toLowerCase()
+  const { title, ingredients } = entry.recipe
+  return [title, ...ingredients.map((i) => i.name)].some((text) => text.toLowerCase().includes(needle))
+}
+
+/**
+ * Splits the live Recipes into the home screen's three sections; each Recipe lands in exactly one.
+ * A non-blank `query` keeps only the Recipes that {@link matchesSearch}.
+ */
+export function homeSections(entries: readonly RecipeEntry[], items: ItemsById, query = ''): HomeSections {
   const byTitle = (a: ClassifiedEntry, b: ClassifiedEntry) => titleOrder.compare(a.entry.recipe.title, b.entry.recipe.title)
-  const classified = entries.map((entry) => ({ entry, classification: classifyRecipe(entry.recipe, items) }))
+  const classified = entries.filter((entry) => matchesSearch(entry, query)).map((entry) => ({ entry, classification: classifyRecipe(entry.recipe, items) }))
   const group = (makeability: RecipeMakeability['makeability']) =>
     classified.filter((c) => c.classification.makeability === makeability)
   return {
