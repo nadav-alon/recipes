@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks'
 import type { ItemsPort } from '../items/items-port.ts'
 import { useItemsById } from '../items/use-items-by-id.ts'
 import type { RecipeStore } from '../recipes/recipe-store.ts'
@@ -9,6 +10,7 @@ import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Fab } from 'household-ui/ui/Fab.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { TextField } from 'household-ui/ui/TextField.tsx'
 import ChevronRight from '~icons/material-symbols/chevron-right'
 import Add from '~icons/material-symbols/add'
 import { LoadingScreen } from '../shell/LoadingScreen.tsx'
@@ -29,6 +31,7 @@ export interface HomeScreenProps {
 export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
   const { entries, failed, fail, retry, attempt } = useRecipeEntries(recipeStore)
   const wide = useWideViewport()
+  const [query, setQuery] = useState('')
   const items = useItemsById(itemsPort, fail, attempt)
 
   if (failed)
@@ -41,7 +44,7 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
     )
   if (entries === null || items === null)
     return <LoadingScreen title="Recipes" label="Loading Recipes" />
-  const sections = homeSections(entries, items)
+  const sections = homeSections(entries, items, query)
   const newRecipe = () => navigate(NEW_RECIPE_HREF)
 
   return (
@@ -57,6 +60,12 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
         ) : (
           <Fab symbol={Add} label="New Recipe" onClick={newRecipe} />
         )}
+        <TextField
+          label="Search Recipes"
+          type="search"
+          value={query}
+          onInput={(e) => setQuery(e.currentTarget.value)}
+        />
         <Section title="Makeable" list={sections.makeable} empty="Nothing is makeable from what is at home right now." />
         <Section
           title="Almost makeable"
