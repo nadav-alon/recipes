@@ -40,3 +40,9 @@ export function useOnline(): boolean {
   }, [source])
   return online
 }
+
+/** The advisory shown on every screen while the device is offline. */
+export const OFFLINE_MESSAGE = "You're offline. Changes are saved on this device and sync when you're back online."
+
+/** What a save made while offline says: the store has taken it, and the server will get it later. */
+export const SAVED_OFFLINE_MESSAGE = "Saved on this device. It will sync when you're back online."

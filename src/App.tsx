@@ -3,7 +3,7 @@ import { core } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { showSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
-import { useOnline } from './connectivity/connectivity.tsx'
+import { OFFLINE_MESSAGE, useOnline } from './connectivity/connectivity.tsx'
 import type { ItemsPort } from './items/items-port.ts'
 import { useItemNames } from './items/use-item-names.ts'
 import { useItemsById } from './items/use-items-by-id.ts'
@@ -129,9 +129,6 @@ export function App({ recipeStore, itemsPort }: AppProps) {
     </>
   )
 }
-
-/** The advisory shown on every screen while the device is offline. */
-const OFFLINE_MESSAGE = "You're offline. Changes are saved on this device and sync when you're back online."
 
 /**
  * What a save was for: a new Recipe, which has no id the user can return to, or the edit of one.
