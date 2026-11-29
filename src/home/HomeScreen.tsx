@@ -3,7 +3,7 @@ import type { ItemsPort } from '../items/items-port.ts'
 import { useItemsById } from '../items/use-items-by-id.ts'
 import type { RecipeStore } from '../recipes/recipe-store.ts'
 import { useRecipeEntries } from '../recipes/use-recipe-entries.ts'
-import { isWanted } from '../recipes/makeability.ts'
+import { differingItemName, isWanted, type ItemsById } from '../recipes/makeability.ts'
 import { navigate, NEW_RECIPE_HREF, recipeHref } from '../routes.ts'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -73,14 +73,15 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
           <p role="status">No Recipe matches “{query.trim()}”.</p>
         ) : (
           <>
-            <Section title="Makeable" list={sections.makeable} empty={emptyText('Nothing is makeable from what is at home right now.')} />
+            <Section title="Makeable" items={items} list={sections.makeable} empty={emptyText('Nothing is makeable from what is at home right now.')} />
             <Section
+              items={items}
               title="Almost makeable"
               list={sections.almostMakeable}
               empty={emptyText('No Recipe is only one or two Ingredients short.')}
               showMissing
             />
-            <Section title="Other Recipes" list={sections.other} empty={emptyText('No other Recipes.')} showMissing />
+            <Section title="Other Recipes" items={items} list={sections.other} empty={emptyText('No other Recipes.')} showMissing />
           </>
         )}
       </main>
@@ -90,13 +91,14 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
 
 interface SectionProps {
   title: string
+  items: ItemsById
   list: ClassifiedEntry[]
   /** What the section says when `list` is empty. */
   empty: string
   showMissing?: boolean
 }
 
-function Section({ title, list, empty, showMissing = false }: SectionProps) {
+function Section({ title, items, list, empty, showMissing = false }: SectionProps) {
   const headingId = `home-${title.replace(/ /g, '-')}`
   return (
     <section aria-labelledby={headingId}>
@@ -109,7 +111,7 @@ function Section({ title, list, empty, showMissing = false }: SectionProps) {
             <ListRow
               key={entry.id}
               headline={entry.recipe.title}
-              supporting={showMissing ? missingLabel(classification) : undefined}
+              supporting={showMissing ? missingLabel(classification, items) : undefined}
               trailing={
                 <span class="trailing-cluster">
                   {isWanted(entry.recipe) && <span class="pill wanted-tag">Want to make</span>}
@@ -126,12 +128,16 @@ function Section({ title, list, empty, showMissing = false }: SectionProps) {
   )
 }
 
-function missingLabel(classification: ClassifiedEntry['classification']): string {
-  return `Missing ${classification.missing}: ${missingNames(classification)}`
+function missingLabel(classification: ClassifiedEntry['classification'], items: ItemsById): string {
+  return `Missing ${classification.missing}: ${missingNames(classification, items)}`
 }
 
-function missingNames({ missingIngredients }: ClassifiedEntry['classification']): string {
+function missingNames({ missingIngredients }: ClassifiedEntry['classification'], items: ItemsById): string {
   return missingIngredients
-    .map(({ ingredient, reason }) => (reason === 'item soft-deleted' ? `${ingredient.name} (Item deleted)` : ingredient.name))
+    .map(({ ingredient, reason }) => {
+      if (reason === 'item soft-deleted') return `${ingredient.name} (Item deleted)`
+      const itemName = differingItemName(ingredient, items)
+      return itemName === undefined ? ingredient.name : `${ingredient.name} (${itemName})`
+    })
     .join(', ')
 }
