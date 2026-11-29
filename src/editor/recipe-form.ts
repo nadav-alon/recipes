@@ -72,7 +72,7 @@ export function draftOf(recipe: Recipe): RecipeDraft {
       base,
       link: linkOf(base),
       name: base.name,
-      quantity: base.quantity === undefined ? '' : String(base.quantity),
+      quantity: base.quantity === undefined ? '' : quantityText(base.quantity),
       unit: base.unit ?? '',
       prepNote: base.prepNote ?? '',
     })),
@@ -87,9 +87,40 @@ export function isClean(draft: RecipeDraft, recipe?: Recipe): boolean {
   return withoutKeys(draft) === withoutKeys(recipe ? draftOf(recipe) : emptyDraft())
 }
 
-/** Plain decimal text (no exponent, hex or `Infinity`) that is finite and above zero. */
-function isPositiveDecimal(text: string): boolean {
-  return /^\d+(\.\d+)?$/.test(text) && Number.isFinite(Number(text)) && Number(text) > 0
+const FRACTION_OR_MIXED_NUMBER = /^(?:(?<whole>\d+)\s+)?(?<numerator>\d+)\/(?<denominator>\d+)$/
+
+/**
+ * The number a quantity's text stands for: plain decimal text (no exponent, hex or `Infinity`), a
+ * fraction (`1/2`) or a mixed number (`1 1/2`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
+ */
+function parseQuantity(text: string): number | undefined {
+  const fraction = FRACTION_OR_MIXED_NUMBER.exec(text)?.groups
+  if (fraction && (Number(fraction.numerator) === 0 || Number(fraction.denominator) === 0)) return undefined
+  const value = fraction
+    ? Number(fraction.whole ?? 0) + Number(fraction.numerator) / Number(fraction.denominator)
+    : /^\d+(\.\d+)?$/.test(text)
+      ? Number(text)
+      : undefined
+  return value !== undefined && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+const FRACTION_DENOMINATORS = [2, 3, 4, 8]
+
+/**
+ * A stored quantity as the editor shows it: a fraction or mixed number (`1/2`, `1 1/2`) when its
+ * fractional part is exactly one of halves, thirds, quarters or eighths, otherwise plain decimal text.
+ * Whatever it returns, `parseQuantity` reads back as the same number.
+ */
+function quantityText(quantity: number): string {
+  const whole = Math.floor(quantity)
+  const rest = quantity - whole
+  for (const denominator of FRACTION_DENOMINATORS) {
+    const numerator = Math.round(rest * denominator)
+    if (numerator <= 0 || numerator >= denominator) continue
+    const text = whole === 0 ? `${numerator}/${denominator}` : `${whole} ${numerator}/${denominator}`
+    if (parseQuantity(text) === quantity) return text
+  }
+  return String(quantity)
 }
 
 /** The ids of the form's fields, which a problem names and the editor puts on the inputs. */
@@ -118,7 +149,7 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   draft.ingredients.forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
     if (ingredient.name.trim() === '') found.push({ message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') })
-    if (quantity !== '' && !isPositiveDecimal(quantity)) {
+    if (quantity !== '' && parseQuantity(quantity) === undefined) {
       found.push({ message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
     if (ingredient.unit !== '' && quantity === '') {
@@ -171,7 +202,7 @@ function ingredientOf(draft: IngredientDraft): Ingredient {
           ...(draft.link.kind === 'assumed' ? { assumed: true as const } : {}),
         }
       : {}),
-    ...optional('quantity', quantity === '' ? undefined : Number(quantity)),
+    ...optional('quantity', quantity === '' ? undefined : parseQuantity(quantity)),
     ...optional('unit', draft.unit === '' ? undefined : draft.unit),
     ...optional('prepNote', prepNote === '' ? undefined : prepNote),
   }

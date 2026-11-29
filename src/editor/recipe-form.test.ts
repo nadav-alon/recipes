@@ -3,6 +3,9 @@ import { core } from 'data-platform'
 import { validatedRecipe, type Recipe } from '../recipes/recipe-store.ts'
 import { draftOf, editedFields, emptyDraft, emptyIngredient, emptyStep, fieldId, fieldProblems, isClean, moved, recipeOf } from './recipe-form.ts'
 
+/** A titled draft with one named Ingredient holding `quantity`. */
+const draftWithQuantity = (quantity: string) => ({ ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] })
+
 const stew: Recipe = {
   title: 'Stew',
   ingredients: [
@@ -25,7 +28,7 @@ describe('fieldProblems', () => {
     expect(fieldProblems(emptyDraft())).toEqual([{ message: 'Give the Recipe a title.', field: fieldId.title }])
   })
 
-  it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc'])('rejects the quantity %s, about the quantity field', (quantity) => {
+  it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc', '1/0', '0/2', '1 0/2', '1/', '/2', '1/2/3', '1.5/2', '-1/2'])('rejects the quantity %s, about the quantity field', (quantity) => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', quantity }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
       { message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
@@ -33,7 +36,12 @@ describe('fieldProblems', () => {
   })
 
   it.each(['2', '0.5', '12.25'])('accepts the quantity %s', (quantity) => {
-    const draft = { ...emptyDraft(), title: 'Soup', ingredients: [{ ...emptyIngredient(), name: 'Salt', quantity }] }
+    const draft = draftWithQuantity(quantity)
+    expect(fieldProblems(draft)).toEqual([])
+  })
+
+  it.each(['1/2', '1 1/2', '3/4', '0 1/2'])('accepts the fractional quantity %s', (quantity) => {
+    const draft = draftWithQuantity(quantity)
     expect(fieldProblems(draft)).toEqual([])
   })
 
@@ -87,6 +95,38 @@ describe('recipeOf', () => {
     const draft = draftOf(stew)
     Object.assign(draft.ingredients[0], { quantity: '', unit: '', prepNote: '' })
     expect(recipeOf(draft, stew).ingredients[0]).toEqual({ name: 'Beef', itemId: 'beef' })
+  })
+})
+
+describe('recipeOf quantities', () => {
+  it.each([
+    ['1/2', 0.5],
+    ['1 1/2', 1.5],
+    ['3/4', 0.75],
+    ['2.5', 2.5],
+  ])('stores the quantity %s as %s', (quantity, stored) => {
+    const draft = draftWithQuantity(quantity)
+    expect(recipeOf(draft).ingredients[0].quantity).toBe(stored)
+  })
+})
+
+describe('draftOf quantities', () => {
+  it.each([
+    [0.5, '1/2'],
+    [1.5, '1 1/2'],
+    [0.75, '3/4'],
+    [0.125, '1/8'],
+    [1 / 3, '1/3'],
+    [1 + 1 / 3, '1 1/3'],
+    [2 + 2 / 3, '2 2/3'],
+    [10 + 1 / 3, '10 1/3'],
+    [2, '2'],
+    [2.2, '2.2'],
+    [500, '500'],
+  ])('shows the stored quantity %s as %s', (quantity, text) => {
+    const recipe = { ...stew, ingredients: [{ name: 'Salt', quantity }] } as Recipe
+    expect(draftOf(recipe).ingredients[0].quantity).toBe(text)
+    expect(recipeOf(draftOf(recipe), recipe)).toEqual(recipe)
   })
 })
 
