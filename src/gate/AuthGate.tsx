@@ -11,7 +11,7 @@ import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { CentredCard } from 'household-ui/ui/CentredCard.tsx'
 import { MemberContext, SignOutButton } from './account.tsx'
-import { ProgressIndicator } from '../shell/ProgressIndicator.tsx'
+import { ProgressIndicator } from 'household-ui/ui/ProgressIndicator.tsx'
 import { catalogueUrl } from '../catalogue-url.ts'
 
 export type AuthGateProps = {
@@ -83,14 +83,14 @@ export function AuthGate({ client, children }: AuthGateProps) {
     case 'starting':
       return (
         <main class="gate-progress">
-          <ProgressIndicator label="Loading" />
+          <ProgressIndicator variant="circular" label="Loading" />
         </main>
       )
 
     case 'checking':
       return (
         <main class="gate-progress">
-          <ProgressIndicator label={CHECKING_LABEL} />
+          <ProgressIndicator variant="circular" label={CHECKING_LABEL} />
         </main>
       )
 
@@ -140,7 +140,7 @@ export function AuthGate({ client, children }: AuthGateProps) {
           >
             Retry
           </Button>
-          {state.retrying && <ProgressIndicator label={CHECKING_LABEL} />}
+          {state.retrying && <ProgressIndicator variant="circular" label={CHECKING_LABEL} />}
           <SignOutButton onClick={signOut} />
         </CentredCard>
       )
