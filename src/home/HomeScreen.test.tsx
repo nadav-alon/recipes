@@ -160,6 +160,21 @@ describe('HomeScreen', () => {
     expect(section('Almost makeable').getByRole('listitem')).toHaveTextContent('Missing 2: eggs, milk')
   })
 
+  it('names the Item after a Missing Ingredient whose name differs from it, and only then', () => {
+    const tomatoes = { ...item('tomatoes', 'out'), name: 'Tomatoes' }
+    render(
+      <HomeScreen
+        recipeStore={fakeRecipeStore([
+          entry('6', 'Salad', [{ name: 'Tom', item: 'tomatoes' }]),
+          entry('7', 'Soup', [{ name: 'tomatoes', item: 'tomatoes' }]),
+        ])}
+        itemsPort={fakeItemsPort([tomatoes])}
+      />,
+    )
+    expect(screen.getByRole('link', { name: /^Salad/ })).toHaveTextContent('Missing 1: Tom (Tomatoes)')
+    expect(screen.getByRole('link', { name: /^Soup/ })).toHaveTextContent(/^SoupMissing 1: tomatoes$/)
+  })
+
   it('keeps the "(Item deleted)" suffix inside the counted Missing form', () => {
     render(
       <HomeScreen

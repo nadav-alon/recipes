@@ -12,7 +12,7 @@ import { Switch } from '../shell/Switch.tsx'
 import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
 import { FlagPill, OUT_TEXT, RUNNING_LOW_TEXT, type FlagTone } from './FlagPill.tsx'
 import type { RecipeId } from './recipe-store.ts'
-import { classifyIngredient, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
+import { classifyIngredient, differingItemName, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
 
 export interface RecipeViewProps {
   /** The Recipe's id, which the Catalogue's return URL names. */
@@ -127,6 +127,7 @@ function IngredientLine({
   const flagged = flag(status)
   const item = ingredient.itemId === undefined ? undefined : items.get(ingredient.itemId)
   const amount = joinParts([ingredient.quantity, unitText(ingredient.unit, ingredient.quantity)], ' ')
+  const detail = joinParts([amount, ingredient.prepNote], ', ')
   const name = ingredient.name.trim()
   const itemId = ingredient.itemId
   const itemAction = (label: string, text: string, onClick: () => void) => (
@@ -148,7 +149,7 @@ function IngredientLine({
   return (
     <ListRow
       headline={ingredient.name}
-      supporting={joinParts([amount, ingredient.prepNote], ', ') || undefined}
+      supporting={joinParts([differingItemName(ingredient, items), detail], ' · ') || undefined}
       muted={status.kind === 'missing'}
       stackTrailing={offersHandOff}
       trailing={

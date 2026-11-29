@@ -18,10 +18,10 @@ const noop = async () => {}
 const defaults = { editHref: '#/edit', onSetWanted: noop }
 
 const items: ItemsById = new Map([
-  [id('flour'), { state: 'enough' }],
-  [id('milk'), { state: 'running low' }],
-  [id('eggs'), { state: 'out' }],
-  [id('gone'), { state: 'enough', deletedAt: { seconds: 1, nanoseconds: 0 } }],
+  [id('flour'), { name: 'flour', state: 'enough' }],
+  [id('milk'), { name: 'milk', state: 'running low' }],
+  [id('eggs'), { name: 'eggs', state: 'out' }],
+  [id('gone'), { name: 'gone', state: 'enough', deletedAt: { seconds: 1, nanoseconds: 0 } }],
 ])
 
 function recipe(fields: Partial<recipes.Recipe> = {}): recipes.Recipe {
@@ -79,6 +79,15 @@ describe('RecipeView ingredients', () => {
     expect(line('Thing')).not.toHaveTextContent(/\b3 \w/)
   })
 
+  it('names the Item in the supporting text where its name differs from the Ingredient', () => {
+    const named: ItemsById = new Map([[id('tomatoes'), { name: 'Tomatoes', state: 'enough' }]])
+    render(
+      <RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Tom', itemId: id('tomatoes'), quantity: 2, unit: 'piece', prepNote: 'sliced' }, { name: 'tomatoes', itemId: id('tomatoes') }] })} items={named} itemsPort={fakeItemsPort([])} {...defaults} />,
+    )
+    expect(line('Tom')).toHaveTextContent('Tomatoes · 2 pieces, sliced')
+    expect(line('tomatoes')).not.toHaveTextContent('Tomatoes')
+  })
+
   it('flags an Unlinked Ingredient as not in the Catalogue', () => {
     render(<RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Salt' }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
     expect(within(line('Salt')).getByText('Not in the Catalogue')).toHaveClass('ingredient-flag--missing')
@@ -96,6 +105,7 @@ describe('RecipeView ingredients', () => {
       <RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Old', itemId: id('gone') }] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />,
     )
     expect(within(line('Old')).getByText('Deleted in the Catalogue')).toHaveClass('ingredient-flag--missing')
+    expect(line('Old')).not.toHaveTextContent('gone')
   })
 
   it('sets the flag apart from the amount and prep note', () => {
@@ -264,7 +274,7 @@ describe('RecipeView actually out', () => {
         port.watchItems(
           (list) =>
             setCurrent(
-              new Map(list.map((item) => [item.id, { state: item.state, ...(item.deleted ? { deletedAt: { seconds: 1, nanoseconds: 0 } } : {}) }])),
+              new Map(list.map((item) => [item.id, { name: item.name, state: item.state, ...(item.deleted ? { deletedAt: { seconds: 1, nanoseconds: 0 } } : {}) }])),
             ),
           () => {},
         ),

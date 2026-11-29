@@ -1,7 +1,7 @@
 import type { core, recipes } from 'data-platform'
 
-/** The part of a Catalogue Item that decides whether an Ingredient linked to it is Missing. */
-export type ItemView = Pick<core.Item, 'state' | 'deletedAt'>
+/** The part of a Catalogue Item that decides whether an Ingredient linked to it is Missing, and what to call it. */
+export type ItemView = Pick<core.Item, 'name' | 'state' | 'deletedAt'>
 
 export type ItemsById = ReadonlyMap<core.ItemId, ItemView>
 
@@ -77,4 +77,17 @@ export function classifyRecipe(recipe: recipes.Recipe, items: ItemsById): Recipe
   const makeability =
     missing === 0 ? 'makeable' : missing <= ALMOST_MAKEABLE_MAX_MISSING ? 'almost makeable' : 'neither'
   return { ingredients: statuses, makeability, missing, missingIngredients }
+}
+
+/**
+ * The name of the Item a Linked Ingredient points at, when it differs from the Ingredient's own
+ * (compared trimmed, case-insensitively); undefined otherwise, including for an Unlinked Ingredient
+ * and for an Item the Catalogue no longer has.
+ */
+export function differingItemName(ingredient: recipes.Ingredient, items: ItemsById): string | undefined {
+  if (ingredient.itemId === undefined) return undefined
+  const item = items.get(ingredient.itemId)
+  if (item === undefined || item.deletedAt !== undefined) return undefined
+  const itemName = item.name.trim()
+  return itemName.toLowerCase() === ingredient.name.trim().toLowerCase() ? undefined : itemName
 }

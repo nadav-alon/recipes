@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { core, recipes } from 'data-platform'
-import { classifyIngredient, classifyRecipe, isBought, type ItemsById } from './makeability.ts'
+import { classifyIngredient, classifyRecipe, differingItemName, isBought, type ItemsById } from './makeability.ts'
 
 const id = (value: string) => value as core.ItemId
 
@@ -9,11 +9,11 @@ function ingredient(fields: Partial<recipes.Ingredient> = {}): recipes.Ingredien
 }
 
 const items: ItemsById = new Map([
-  [id('flour'), { state: 'enough' }],
-  [id('milk'), { state: 'running low' }],
-  [id('eggs'), { state: 'out' }],
-  [id('out-and-gone'), { state: 'out', deletedAt: { seconds: 1, nanoseconds: 0 } }],
-  [id('gone'), { state: 'enough', deletedAt: { seconds: 1, nanoseconds: 0 } }],
+  [id('flour'), { name: 'flour', state: 'enough' }],
+  [id('milk'), { name: 'milk', state: 'running low' }],
+  [id('eggs'), { name: 'eggs', state: 'out' }],
+  [id('out-and-gone'), { name: 'out-and-gone', state: 'out', deletedAt: { seconds: 1, nanoseconds: 0 } }],
+  [id('gone'), { name: 'gone', state: 'enough', deletedAt: { seconds: 1, nanoseconds: 0 } }],
 ])
 
 describe('classifyIngredient', () => {
@@ -153,5 +153,26 @@ describe('classifyRecipe with a Bought Ingredient', () => {
 
   it('has the Ingredient Missing when not Wanted', () => {
     expect(classifyRecipe(recipe(false), items).missing).toBe(1)
+  })
+})
+
+describe('differingItemName', () => {
+  const named: ItemsById = new Map([
+    [id('tomatoes'), { name: 'Tomatoes', state: 'enough' }],
+    [id('gone'), { name: 'Gone', state: 'enough', deletedAt: { seconds: 1, nanoseconds: 0 } }],
+  ])
+
+  it('names the Item where its name differs from the Ingredient', () => {
+    expect(differingItemName(ingredient({ name: 'Tom', itemId: id('tomatoes') }), named)).toBe('Tomatoes')
+  })
+
+  it('compares trimmed and case-insensitively', () => {
+    expect(differingItemName(ingredient({ name: ' tomatoes ', itemId: id('tomatoes') }), named)).toBeUndefined()
+  })
+
+  it('names nothing for an Unlinked Ingredient or an Item that is absent or soft-deleted', () => {
+    expect(differingItemName(ingredient({ name: 'Tom' }), named)).toBeUndefined()
+    expect(differingItemName(ingredient({ name: 'Tom', itemId: id('gone') }), named)).toBeUndefined()
+    expect(differingItemName(ingredient({ name: 'Tom', itemId: id('nope') }), named)).toBeUndefined()
   })
 })

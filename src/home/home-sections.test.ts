@@ -5,8 +5,8 @@ import type { RecipeEntry } from '../recipes/recipe-store.ts'
 import type { ItemsById } from '../recipes/makeability.ts'
 
 const items: ItemsById = new Map([
-  [core.itemId('flour'), { state: 'enough' }],
-  [core.itemId('eggs'), { state: 'out' }],
+  [core.itemId('flour'), { name: 'flour', state: 'enough' }],
+  [core.itemId('eggs'), { name: 'eggs', state: 'out' }],
 ])
 
 /** An Ingredient is a bare name, or a name with the Item it is stocked as. */
