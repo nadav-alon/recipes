@@ -9,6 +9,7 @@ import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { Switch } from '../shell/Switch.tsx'
 import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
+import { FlagPill, OUT_TEXT, RUNNING_LOW_TEXT, type FlagTone } from './FlagPill.tsx'
 import type { RecipeId } from './recipe-store.ts'
 import { classifyIngredient, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
 
@@ -39,12 +40,9 @@ interface MarkedOut {
 
 const MISSING_REASON: Record<MissingReason, string> = {
   unlinked: 'Not in the Catalogue',
-  'item out': 'Out',
+  'item out': OUT_TEXT,
   'item soft-deleted': 'Deleted in the Catalogue',
 }
-
-/** How a flag is coloured; each tone has a rule in screens.css. */
-type FlagTone = 'missing' | 'running-low' | 'assumed' | 'bought'
 
 /** An Ingredient's flag: its words (for someone cooking) and its tone. */
 interface Flag {
@@ -62,7 +60,7 @@ function flag(status: IngredientStatus): Flag | null {
     case 'bought':
       return { text: 'Bought', tone: 'bought' }
     case 'at home':
-      return status.runningLow ? { text: 'Running low', tone: 'running-low' } : null
+      return status.runningLow ? { text: RUNNING_LOW_TEXT, tone: 'running-low' } : null
   }
 }
 
@@ -149,7 +147,7 @@ function IngredientLine({
       trailing={
         flagged !== null || action !== undefined ? (
           <div class="trailing-cluster">
-            {flagged !== null && <span class={`pill ingredient-flag ingredient-flag--${flagged.tone}`}>{flagged.text}</span>}
+            {flagged !== null && <FlagPill text={flagged.text} tone={flagged.tone} />}
             {action}
           </div>
         ) : undefined

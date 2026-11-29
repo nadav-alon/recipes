@@ -189,7 +189,7 @@ describe('Pill', () => {
   })
 
   it('is worn by both the Ingredient flag and the Wanted tag', () => {
-    expect(readFileSync('src/recipes/RecipeView.tsx', 'utf8')).toMatch(/class=\{`pill ingredient-flag /)
+    expect(readFileSync('src/recipes/FlagPill.tsx', 'utf8')).toMatch(/class=\{`pill ingredient-flag /)
     expect(readFileSync('src/home/HomeScreen.tsx', 'utf8')).toMatch(/class="pill wanted-tag"/)
   })
 

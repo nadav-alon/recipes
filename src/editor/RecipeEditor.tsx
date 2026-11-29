@@ -20,6 +20,7 @@ import Delete from '~icons/material-symbols/delete'
 import { SAVED_OFFLINE_MESSAGE, useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
+import { StatePill } from '../recipes/FlagPill.tsx'
 import { BackButton } from '../shell/BackButton.tsx'
 import { HOME_HREF, addToCatalogueHref, recipeHref } from '../routes.ts'
 import {
@@ -413,13 +414,6 @@ function CatalogueHandOff({
       {children}
     </a>
   )
-}
-
-/** An Item's State as the Recipe view's pill: "Out" and "Running low" are shown, and an `enough` Item shows none. */
-function StatePill({ state }: { state: core.State }) {
-  if (state === 'out') return <span class="pill ingredient-flag ingredient-flag--missing">Out</span>
-  if (state === 'running low') return <span class="pill ingredient-flag ingredient-flag--running-low">Running low</span>
-  return null
 }
 
 interface ItemPickerProps {
