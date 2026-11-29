@@ -182,7 +182,7 @@ describe('Pill', () => {
     expect(pill).toMatch(/padding:\s*0 var\(--md-sys-spacing-2\)/)
     expect(pill).toMatch(/line-height:\s*1\.5/)
     expect(pill).toMatch(/border-radius:\s*var\(--md-sys-shape-corner-extra-small\)/)
-    expect(pill).toMatch(/font-size:\s*var\(--md-sys-typescale-label-size\)/)
+    expect(pill).toMatch(/font-size:\s*var\(--md-sys-typescale-label-medium-size\)/)
     for (const selector of ['\\.ingredient-flag', '\\.wanted-tag']) {
       expect(rulesStarting(selector)).not.toMatch(/padding:|border-radius:|font-size:|line-height:/)
     }
@@ -209,9 +209,9 @@ describe('Home row trailing slot', () => {
 describe('Recipe view body title', () => {
   it('matches the bar title\'s size, weight and line-height and leaves a gap before the content that follows', () => {
     const body = rule('\\.recipe-title')
-    expect(body).toMatch(/font-size:\s*var\(--md-sys-typescale-title-size\)/)
+    expect(body).toMatch(/font-size:\s*var\(--md-sys-typescale-title-large-size\)/)
     expect(body).toMatch(/font-weight:\s*400/)
-    expect(body).toMatch(/line-height:\s*var\(--md-sys-typescale-line-height\)/)
+    expect(body).toMatch(/line-height:\s*var\(--md-sys-typescale-title-large-line-height\)/)
     expect(body).toMatch(/margin:\s*0 0 var\(--md-sys-spacing-3\)/)
   })
 })

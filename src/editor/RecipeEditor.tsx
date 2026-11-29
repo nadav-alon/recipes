@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { core } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
@@ -350,8 +351,7 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
           headline="Assumed"
           supporting="Always at hand, e.g. water — never checked"
           control={
-            <input
-              type="checkbox"
+            <Checkbox
               aria-label={`${row} assumed`}
               checked={assumed}
               onChange={(e) => toggleAssumed(e.currentTarget.checked)}
