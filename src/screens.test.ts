@@ -71,9 +71,9 @@ describe('Ingredient flag colours', () => {
   })
 })
 
-describe('Ingredient card', () => {
+describe('Row card', () => {
   it('is outlined in a theme colour-role token, with a gap between consecutive cards', () => {
-    const card = rule('\\.ingredient-card')
+    const card = rule('\\.row-card')
     expect(card).toMatch(/border:\s*1px solid var\(--md-sys-color-outline-variant\)/)
     expect(card).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i)
     expect(card).not.toMatch(/margin/) // the section's own gap separates the cards
@@ -82,15 +82,21 @@ describe('Ingredient card', () => {
 
   it('has no inset from its section, and the same gap between its fields as the form has between its own', () => {
     expect(rule('\\.editor-section')).not.toMatch(/padding|margin/)
-    expect(rule('\\.ingredient-card')).toMatch(/display:\s*flex[^}]*flex-direction:\s*column[^}]*gap:\s*var\(--md-sys-spacing-4\)/)
+    expect(rule('\\.row-card')).toMatch(/display:\s*flex[^}]*flex-direction:\s*column[^}]*gap:\s*var\(--md-sys-spacing-4\)/)
     expect(rule('\\.screen')).toMatch(/gap:\s*var\(--md-sys-spacing-4\)/)
   })
 
+  it("keeps the card's gap the only space between its children, and its buttons their width", () => {
+    expect(css).toMatch(/\.row-card > p,\s*\.row-card > ul\s*\{[^}]*margin:\s*0/)
+    expect(rule('\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+    expect(rule('\\.catalogue-hand-off')).not.toMatch(/margin/)
+  })
+
   it('puts the name and the row controls on one line in the header', () => {
-    const header = rule('\\.ingredient-card-header')
+    const header = rule('\\.row-card-header')
     expect(header).toMatch(/display:\s*flex/)
     expect(header).toMatch(/justify-content:\s*space-between/)
-    expect(rule('\\.ingredient-card-title')).toMatch(/min-width:\s*0/)
+    expect(rule('\\.row-card-title')).toMatch(/min-width:\s*0/)
   })
 })
 
@@ -139,8 +145,7 @@ describe('step text in the recipe view', () => {
 })
 
 describe('Catalogue hand-off in the editor', () => {
-  it('is spaced from the field above and makes its button at least 48px tall', () => {
-    expect(rule('\\.catalogue-hand-off')).toMatch(/margin-top:\s*var\(--md-sys-spacing-/)
+  it('makes its button at least 48px tall, leaving its spacing to the card\'s gap', () => {
     expect(rule('\\.catalogue-hand-off-link')).toMatch(/min-height:\s*3rem/)
   })
 })
