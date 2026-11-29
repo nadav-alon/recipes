@@ -127,6 +127,7 @@ function IngredientLine({
   const flagged = flag(status)
   const item = ingredient.itemId === undefined ? undefined : items.get(ingredient.itemId)
   const amount = joinParts([ingredient.quantity, unitText(ingredient.unit, ingredient.quantity)], ' ')
+  const detail = joinParts([amount, ingredient.prepNote], ', ')
   const name = ingredient.name.trim()
   const itemId = ingredient.itemId
   const itemAction = (label: string, text: string, onClick: () => void) => (
@@ -148,7 +149,7 @@ function IngredientLine({
   return (
     <ListRow
       headline={ingredient.name}
-      supporting={joinParts([differingItemName(ingredient, items), joinParts([amount, ingredient.prepNote], ', ')], ' · ') || undefined}
+      supporting={joinParts([differingItemName(ingredient, items), detail], ' · ') || undefined}
       muted={status.kind === 'missing'}
       stackTrailing={offersHandOff}
       trailing={
