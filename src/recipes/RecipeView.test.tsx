@@ -348,6 +348,7 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['enough'])
     expect(noNotOut()).toBeNull()
     expect(actuallyOut()).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
   })
 
   it('offers "Not out" after the Item is marked out here', async () => {
@@ -396,6 +397,18 @@ describe('RecipeView actually out', () => {
     await click(notOut())
     expect(await screen.findByRole('alert')).toHaveTextContent('denied')
     expectAlertBanner(screen.getByRole('alert'))
+    expect(screen.queryByText(/marked as not out/)).toBeNull()
+  })
+
+  it('keeps the "marked as out" Undo when a "Not out" write is refused', async () => {
+    const port = fakeItemsPort([watched('enough')])
+    renderWith(port, flour)
+    await click(actuallyOut())
+    port.setItemState = () => Promise.reject(new Error('denied'))
+    await click(notOut())
+    expect(await screen.findByRole('alert')).toHaveTextContent('denied')
+    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as out(Undo)?$/)
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
   })
 
   it('restores the previous State on Undo', async () => {
@@ -417,6 +430,15 @@ describe('RecipeView actually out', () => {
     await click(screen.getByRole('button', { name: 'Undo' }))
     expect(port.stateHistory(id('milk'))).toEqual(['out', 'running low'])
     expect(port.stateHistory(id('flour'))).toEqual(['out'])
+  })
+
+  it('replaces the "marked as out" Undo with a "marked as not out" message once the Item is not out', async () => {
+    const port = fakeItemsPort([watched('enough')])
+    renderWith(port, flour)
+    await click(actuallyOut())
+    await click(notOut())
+    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
+    expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
   })
 
   it('leaves a newer State alone when Undo is pressed after the Item is no longer out', async () => {
