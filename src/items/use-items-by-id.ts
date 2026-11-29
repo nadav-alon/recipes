@@ -14,7 +14,7 @@ export function useItemsById(itemsPort: ItemsPort, onError: () => void, attempt:
       return itemsPort.watchItems(
         (watched) =>
           // An Item the Catalogue has soft-deleted is left out: a link to an absent id counts as soft-deleted.
-          setItems(new Map(watched.filter((i) => !i.deleted).map((i) => [i.id, { state: i.state }]))),
+          setItems(new Map(watched.filter((i) => !i.deleted).map((i) => [i.id, { name: i.name, state: i.state }]))),
         onError,
       )
     },

@@ -18,10 +18,10 @@ const noop = async () => {}
 const defaults = { editHref: '#/edit', onSetWanted: noop }
 
 const items: ItemsById = new Map([
-  [id('flour'), { state: 'enough' }],
-  [id('milk'), { state: 'running low' }],
-  [id('eggs'), { state: 'out' }],
-  [id('gone'), { state: 'enough', deletedAt: { seconds: 1, nanoseconds: 0 } }],
+  [id('flour'), { name: 'flour', state: 'enough' }],
+  [id('milk'), { name: 'milk', state: 'running low' }],
+  [id('eggs'), { name: 'eggs', state: 'out' }],
+  [id('gone'), { name: 'gone', state: 'enough', deletedAt: { seconds: 1, nanoseconds: 0 } }],
 ])
 
 function recipe(fields: Partial<recipes.Recipe> = {}): recipes.Recipe {
@@ -264,7 +264,7 @@ describe('RecipeView actually out', () => {
         port.watchItems(
           (list) =>
             setCurrent(
-              new Map(list.map((item) => [item.id, { state: item.state, ...(item.deleted ? { deletedAt: { seconds: 1, nanoseconds: 0 } } : {}) }])),
+              new Map(list.map((item) => [item.id, { name: item.name, state: item.state, ...(item.deleted ? { deletedAt: { seconds: 1, nanoseconds: 0 } } : {}) }])),
             ),
           () => {},
         ),
