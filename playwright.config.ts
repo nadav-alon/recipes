@@ -15,9 +15,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: { baseURL: APP_URL, browserName: 'chromium' },
   webServer: {
-    command: 'npm run ux',
+    command: 'npm run ux -- --strict-port',
     url: APP_URL,
-    reuseExistingServer: !process.env.CI,
+    // Never attach to a server left from an earlier run: its Household has been changed by the tests.
+    reuseExistingServer: false,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     timeout: 120_000,
   },
 })

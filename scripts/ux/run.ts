@@ -58,7 +58,9 @@ async function main(): Promise<void> {
   if (!ready) throw new Error('The local emulators exited before the scenario was seeded')
   await writeFixtures(scenario, ports.DATA_PLATFORM_FIRESTORE_PORT)
 
-  const server = await createServer({ mode: EMULATOR_MODE, envPrefix: ['VITE_', 'DATA_PLATFORM_'] })
+  // `--strict-port` makes a taken port an error rather than a move, for callers that wait on a fixed address.
+  const strictPort = process.argv.includes('--strict-port')
+  const server = await createServer({ mode: EMULATOR_MODE, envPrefix: ['VITE_', 'DATA_PLATFORM_'], server: { strictPort } })
   await server.listen()
   const [url] = server.resolvedUrls?.local ?? []
   console.log(`\nRecipes is served at ${url ?? 'the address Vite printed above'} (scenario "${scenario}").`)
