@@ -134,7 +134,9 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
       return
     }
     setFailure(null)
+    let refusedAtOnce = false
     const refused = (error: Error) => {
+      refusedAtOnce = true
       onSaveFailed?.(recipe, error)
       setFailure(error.message)
       setRefusals((n) => n + 1)
@@ -147,12 +149,14 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
         .create(recipe, refused)
         .then((id) => onCreated?.(id))
         .catch((error: Error) => {
+          refusedAtOnce = true
           setFailure(error.message)
           setRefusals((n) => n + 1)
         })
     }
-    // The snackbar outlives the editor, which `onSaved` may leave at once.
-    if (!online) showSnackbar({ text: SAVED_OFFLINE_MESSAGE })
+    // The snackbar outlives the editor, which `onSaved` may leave at once. It waits for any immediate refusal, so a save
+    // the store turned away is never also said to be saved.
+    if (!online) setTimeout(() => !refusedAtOnce && showSnackbar({ text: SAVED_OFFLINE_MESSAGE }), 0)
     onSaved?.()
   }
 
