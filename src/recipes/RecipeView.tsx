@@ -134,13 +134,13 @@ function IngredientLine({
       {text}
     </Button>
   )
-  const handOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
+  const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
       itemAction('out', 'Actually out', () => onActuallyOut({ ingredientName: ingredient.name, itemId, previous: item.state }))
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined ? (
       itemAction('not out', 'Not out', () => onNotOut({ ingredientName: ingredient.name, itemId }))
-    ) : itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined ? (
+    ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add to Catalogue
       </CatalogueHandOff>
@@ -150,7 +150,7 @@ function IngredientLine({
       headline={ingredient.name}
       supporting={joinParts([amount, ingredient.prepNote], ', ') || undefined}
       muted={status.kind === 'missing'}
-      stackTrailing={handOff}
+      stackTrailing={offersHandOff}
       trailing={
         flagged !== null || action !== undefined ? (
           <div class="trailing-cluster">
