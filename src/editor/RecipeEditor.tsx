@@ -8,6 +8,7 @@ import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import { Select } from 'household-ui/ui/Select.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextArea } from 'household-ui/ui/TextArea.tsx'
@@ -19,6 +20,7 @@ import Delete from '~icons/material-symbols/delete'
 import { SAVED_OFFLINE_MESSAGE, useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
+import { StatePill } from '../recipes/FlagPill.tsx'
 import { BackButton } from '../shell/BackButton.tsx'
 import { HOME_HREF, addToCatalogueHref, recipeHref } from '../routes.ts'
 import {
@@ -459,12 +461,11 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
         Choose Item
       </Button>
       <Dialog open={open} title={`Choose an Item for ${name === '' ? label : name}`} onClose={close} closable>
-        <TextField
+        <SearchBar
           id={searchId}
           label="Search Items"
-          type="search"
           value={query}
-          onInput={(e) => setQuery(e.currentTarget.value)}
+          onChange={setQuery}
           // The dialog sits inside the Recipe's form, where Enter would otherwise save it.
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.preventDefault()
@@ -482,7 +483,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
             <ListRow
               key={item.id}
               headline={item.name}
-              supporting={item.state}
+              trailing={<StatePill state={item.state} />}
               onActivate={() => {
                 onPick(item)
                 close()
