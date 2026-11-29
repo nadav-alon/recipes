@@ -384,6 +384,10 @@ describe('RecipeEditor linking an Ingredient to an Item', () => {
     expect(dialog.getByText('Out')).toHaveClass('pill', 'ingredient-flag', 'ingredient-flag--missing')
     fireEvent.input(search(), { target: { value: 'MILK' } })
 
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    openPicker('Ingredient 1')
+
     fireEvent.click(pickerRow('Oat milk'))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('Linked to Oat milk (enough)')).toBeTruthy()

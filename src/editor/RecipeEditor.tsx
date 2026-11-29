@@ -5,6 +5,7 @@ import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
+import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
@@ -478,6 +479,11 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
             />
           ))}
         </ul>
+        <DialogActions>
+          <Button variant="text" onClick={close}>
+            Cancel
+          </Button>
+        </DialogActions>
       </Dialog>
     </>
   )

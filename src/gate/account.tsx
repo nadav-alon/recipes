@@ -23,14 +23,15 @@ export function AccountAction() {
   const member = useContext(MemberContext)
   const [open, setOpen] = useState(false)
   if (member === null) return null
+  const close = () => setOpen(false)
   return (
     <TopAppBarActions>
       <IconButton symbol={AccountCircle} label="Account" onClick={() => setOpen(true)} />
-      <Dialog open={open} title="Account" onClose={() => setOpen(false)}>
+      <Dialog open={open} title="Account" onClose={close}>
         <p>{member.email}</p>
         <SignOutButton onClick={member.signOut} />
         <DialogActions>
-          <Button variant="text" onClick={() => setOpen(false)}>
+          <Button variant="text" onClick={close}>
             Close
           </Button>
         </DialogActions>
