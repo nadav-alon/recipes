@@ -1,5 +1,5 @@
-# Publishes the built app to GitHub Pages on every push to main, at the
-# base path configured in vite.config.ts.
+# Publishes the latest push to main to GitHub Pages, at the base path
+# configured in vite.config.ts, once CI has passed on it.
 name: Deploy to GitHub Pages
 
 on:
@@ -8,15 +8,18 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
+  ci:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: ci
+    permissions:
+      contents: read
+      pages: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -34,6 +37,13 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # Only the publish is serialised, so a newer push never cancels the CI run of an older one.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
