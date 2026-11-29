@@ -8,6 +8,8 @@ import { fakeItemsPort } from '../items/fake-items-port.ts'
 import type { WatchedItem } from '../items/items-port.ts'
 import { fakeRecipeStore } from '../recipes/fake-recipe-store.ts'
 import type { RecipeEntry } from '../recipes/recipe-store.ts'
+import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
+import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
 import { RecipeEditor } from './RecipeEditor.tsx'
 
 const item = (id: string, name: string, state: WatchedItem['state'], deleted = false): WatchedItem => ({
@@ -1178,5 +1180,79 @@ describe('RecipeEditor clearing refusals', () => {
 
     fireEvent.change(field('Ingredient 1 unit'), { target: { value: '' } })
     expect(field('Ingredient 1 quantity')).not.toHaveAttribute('aria-invalid')
+  })
+})
+
+describe('RecipeEditor save while offline', () => {
+  const SAVED_OFFLINE = "Saved on this device. It will sync when you're back online."
+  const OMELETTE = { id: recipes.recipeId('r1'), recipe: { title: 'Omelette', ingredients: [], prepSteps: [], steps: ['Whisk'] } } as RecipeEntry
+
+  const renderEditor = (online: boolean, entry?: RecipeEntry) =>
+    renderWithSnackbar(
+      <ConnectivityProvider source={fakeConnectivity(online)}>
+        <RecipeEditor store={fakeRecipeStore(entry ? [entry] : [])} itemsPort={itemsPort()} entry={entry} />
+      </ConnectivityProvider>,
+    )
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  afterEach(() => resetSnackbar())
+
+  it('says the update is saved on this device', async () => {
+    renderEditor(false, OMELETTE)
+    fireEvent.input(field('Title'), { target: { value: 'Frittata' } })
+    save()
+    expect(await screen.findByText(SAVED_OFFLINE)).toBeInTheDocument()
+  })
+
+  it('says the same of a created Recipe', async () => {
+    renderEditor(false)
+    fireEvent.input(field('Title'), { target: { value: 'Frittata' } })
+    save()
+    expect(await screen.findByText(SAVED_OFFLINE)).toBeInTheDocument()
+  })
+
+  it('says nothing when the same save is made online', async () => {
+    renderEditor(true, OMELETTE)
+    fireEvent.input(field('Title'), { target: { value: 'Frittata' } })
+    save()
+    await act(() => new Promise((r) => setTimeout(r, 30)))
+    expect(screen.queryByText(SAVED_OFFLINE)).not.toBeInTheDocument()
+  })
+
+  it('says nothing when the store refuses the save at once', async () => {
+    const store = fakeRecipeStore([OMELETTE])
+    vi.spyOn(store, 'update').mockRejectedValue(new Error('denied'))
+    renderWithSnackbar(
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <RecipeEditor store={store} itemsPort={itemsPort()} entry={OMELETTE} />
+      </ConnectivityProvider>,
+    )
+    fireEvent.input(field('Title'), { target: { value: 'Frittata' } })
+    save()
+    await act(() => new Promise((r) => setTimeout(r, 30)))
+    expect(screen.getByText('denied')).toBeInTheDocument()
+    expect(screen.queryByText(SAVED_OFFLINE)).not.toBeInTheDocument()
+  })
+
+  it('says nothing when create rejects before any write', async () => {
+    const store = fakeRecipeStore([])
+    vi.spyOn(store, 'create').mockRejectedValue(new Error('no write'))
+    renderWithSnackbar(
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <RecipeEditor store={store} itemsPort={itemsPort()} />
+      </ConnectivityProvider>,
+    )
+    fireEvent.input(field('Title'), { target: { value: 'Frittata' } })
+    save()
+    await act(() => new Promise((r) => setTimeout(r, 30)))
+    expect(screen.getByText('no write')).toBeInTheDocument()
+    expect(screen.queryByText(SAVED_OFFLINE)).not.toBeInTheDocument()
+  })
+
+  it('says nothing when the save is refused for being invalid', async () => {
+    renderEditor(false)
+    save()
+    await act(() => new Promise((r) => setTimeout(r, 30)))
+    expect(screen.queryByText(SAVED_OFFLINE)).not.toBeInTheDocument()
   })
 })

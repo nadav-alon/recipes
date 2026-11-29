@@ -15,6 +15,7 @@ import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
 import ArrowDownward from '~icons/material-symbols/arrow-downward'
 import ArrowUpward from '~icons/material-symbols/arrow-upward'
 import Delete from '~icons/material-symbols/delete'
+import { SAVED_OFFLINE_MESSAGE, useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort, WatchedItem } from '../items/items-port.ts'
 import { InvalidRecipeError, validatedRecipe, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from '../recipes/recipe-store.ts'
 import { BackButton } from '../shell/BackButton.tsx'
@@ -76,6 +77,7 @@ const FORM_ID = 'recipe-editor-form'
 const isFieldless = (problem: Problem) => problem.field === undefined
 
 export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSaveFailed, onCreated, onDeleted }: RecipeEditorProps) {
+  const online = useOnline()
   const seed = initial ?? entry?.recipe
   const [draft, setDraft] = useState<RecipeDraft>(() => (seed ? draftOf(seed) : emptyDraft()))
   const [failure, setFailure] = useState<string | null>(null)
@@ -132,7 +134,9 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
       return
     }
     setFailure(null)
+    let refusedAtOnce = false
     const refused = (error: Error) => {
+      refusedAtOnce = true
       onSaveFailed?.(recipe, error)
       setFailure(error.message)
       setRefusals((n) => n + 1)
@@ -145,10 +149,14 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
         .create(recipe, refused)
         .then((id) => onCreated?.(id))
         .catch((error: Error) => {
+          refusedAtOnce = true
           setFailure(error.message)
           setRefusals((n) => n + 1)
         })
     }
+    // The snackbar outlives the editor, which `onSaved` may leave at once. It waits for any immediate refusal, so a save
+    // the store turned away is never also said to be saved.
+    if (!online) setTimeout(() => !refusedAtOnce && showSnackbar({ text: SAVED_OFFLINE_MESSAGE }), 0)
     onSaved?.()
   }
 

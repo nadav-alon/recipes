@@ -3,6 +3,7 @@ import { core } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { showSnackbar, SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { OFFLINE_MESSAGE, useOnline } from './connectivity/connectivity.tsx'
 import type { ItemsPort } from './items/items-port.ts'
 import { useItemNames } from './items/use-item-names.ts'
 import { useItemsById } from './items/use-items-by-id.ts'
@@ -27,6 +28,7 @@ export interface AppProps {
  */
 export function App({ recipeStore, itemsPort }: AppProps) {
   const route = useRoute()
+  const online = useOnline()
   const [held, setHeld] = useState<readonly HeldSave[]>([])
   const [newEditorKey, setNewEditorKey] = useState(0)
   const nextHeldKey = useRef(0)
@@ -106,6 +108,7 @@ export function App({ recipeStore, itemsPort }: AppProps) {
 
   return (
     <>
+      {!online && <AlertBanner message={OFFLINE_MESSAGE} />}
       {shown.length > 0 && (
         <HeldSavesNotice
           held={shown}
