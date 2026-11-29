@@ -25,6 +25,7 @@ export class InvalidRecipeError extends Error {
 /**
  * The single port the screens use for Recipes. Only live Recipes are ever listed: a Soft-deleted
  * Recipe disappears from `watch` and comes back through `restore`.
+ * A document that fails the schema is left out of `watch`, with a console warning naming its id and reasons.
  *
  * `update`, `softDelete` and `restore` resolve when the server acknowledges them. Offline, such a write
  * is applied to the local cache at once (`watch` shows it) but its promise stays pending until the
@@ -69,11 +70,15 @@ export interface RecipeStore {
   setWanted(id: RecipeId, wanted: boolean): Promise<void>
 }
 
+function issueReasons(issues: readonly { path: readonly PropertyKey[]; message: string }[]): string[] {
+  return issues.map((i) => `${i.path.join('.') || 'recipe'}: ${i.message}`)
+}
+
 /** Checks `recipe` against data-platform's schema and returns it without `undefined` fields, which Firestore refuses. */
 export function validatedRecipe(recipe: Recipe): Recipe {
   const result = recipes.recipeSchema.safeParse(recipe)
   if (!result.success) {
-    throw new InvalidRecipeError(result.error.issues.map((i) => `${i.path.join('.') || 'recipe'}: ${i.message}`))
+    throw new InvalidRecipeError(issueReasons(result.error.issues))
   }
   return withoutUndefined(result.data)
 }
@@ -108,7 +113,12 @@ export function firestoreRecipeStore(db: Firestore): RecipeStore {
         (snapshot) => {
           const entries: RecipeEntry[] = []
           for (const doc of snapshot.docs) {
-            const recipe = doc.data() as Recipe
+            const parsed = recipes.recipeSchema.safeParse(doc.data({ serverTimestamps: 'estimate' }))
+            if (!parsed.success) {
+              console.warn(`Skipping invalid Recipe ${doc.id}: ${issueReasons(parsed.error.issues).join('; ')}`)
+              continue
+            }
+            const recipe = parsed.data
             if (recipe.deletedAt === undefined) entries.push({ id: recipes.recipeId(doc.id), recipe })
           }
           onChange(entries)
