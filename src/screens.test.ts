@@ -126,6 +126,13 @@ describe('step cards in the editor', () => {
     expect(label).toMatch(/position:\s*absolute/)
     expect(label).toMatch(/clip-path:\s*inset\(50%\)/)
   })
+
+  it("leave no notch in the textarea's outline for the hidden label", () => {
+    const notch = rule(
+      '\\.step-row \\.ui-field__control:is\\(:focus, :not\\(:placeholder-shown\\)\\) ~ \\.ui-field__outline > \\.ui-field__notch',
+    )
+    expect(notch).toMatch(/max-width:\s*0\.01px/)
+  })
 })
 
 describe('step list in the recipe view', () => {
