@@ -1084,6 +1084,52 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(field('Title')).toHaveValue('Waffles')
   })
 
+  it('the prompt is named by its title and described by its supporting line', () => {
+    routed()
+    vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    expect(dialog()).toHaveAccessibleName('Discard changes?')
+    expect(dialog()).toHaveAccessibleDescription('Your changes to this Recipe will be lost.')
+  })
+
+  it('the prompt offers Cancel then Discard in a dialog action row', () => {
+    routed()
+    vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    const row = dialog().querySelector('.ui-dialog-actions')!
+    expect(within(row as HTMLElement).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Discard'])
+    expect(within(dialog()).getByRole('button', { name: 'Discard' }).className).toMatch(/destructive/)
+  })
+
+  it('Escape keeps the edits', () => {
+    routed()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    fireEvent(modal(), new Event('cancel', { cancelable: true }))
+    expect(modal()).not.toHaveAttribute('open')
+    expect(back).not.toHaveBeenCalled()
+    expect(field('Title')).toHaveValue('Waffles')
+  })
+
+  it('a tap on the backdrop keeps the edits', () => {
+    routed()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    fireEvent.mouseDown(modal(), { clientX: -1, clientY: -1 })
+    fireEvent.click(modal(), { clientX: -1, clientY: -1 })
+    expect(modal()).not.toHaveAttribute('open')
+    expect(back).not.toHaveBeenCalled()
+    expect(field('Title')).toHaveValue('Waffles')
+  })
+
   it('app bar Back after adding a blank Step to a saved Recipe still asks', () => {
     routed()
     const back = vi.spyOn(history, 'back').mockImplementation(() => {})

@@ -199,7 +199,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           <FieldError id="recipe-failure" error={failure ?? undefined} />
         </div>
         <form class="screen" id={FORM_ID} ref={form} onSubmit={save}>
-          <BackButton fallback={entry ? recipeHref(entry.id) : HOME_HREF} dirty={dirty} />
+          <BackButton fallback={entry ? recipeHref(entry.id) : HOME_HREF} dirty={dirty} discardMessage="Your changes to this Recipe will be lost." />
           <TextField label="Title" {...fieldProps(fieldId.title)} data-autofocus value={draft.title} onInput={(e) => change({ title: e.currentTarget.value })} />
           <TextField
             label="Servings"
