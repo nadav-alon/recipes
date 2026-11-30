@@ -1093,6 +1093,16 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(dialog()).toHaveAccessibleDescription('Your changes to this Recipe will be lost.')
   })
 
+  it('the prompt offers Cancel then Discard in a dialog action row', () => {
+    routed()
+    vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    const row = dialog().querySelector('.ui-dialog-actions')!
+    expect(within(row as HTMLElement).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Discard'])
+  })
+
   it('app bar Back after adding a blank Step to a saved Recipe still asks', () => {
     routed()
     const back = vi.spyOn(history, 'back').mockImplementation(() => {})

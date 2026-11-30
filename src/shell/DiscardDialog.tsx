@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
 import 'household-ui/ui/Dialog.css'
 import 'household-ui/ui/ConfirmDialog.css'
@@ -41,12 +42,14 @@ export function DiscardDialog({ open, onDiscard, onCancel }: DiscardDialogProps)
       <p class="ui-confirm-dialog__supporting-text" id={supportingId}>
         Your changes to this Recipe will be lost.
       </p>
-      <Button variant="text" onClick={onCancel}>
-        Cancel
-      </Button>
-      <Button variant="text" destructive onClick={onDiscard}>
-        Discard
-      </Button>
+      <DialogActions>
+        <Button variant="text" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button variant="text" destructive onClick={onDiscard}>
+          Discard
+        </Button>
+      </DialogActions>
     </dialog>
   )
 }
