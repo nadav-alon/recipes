@@ -1,5 +1,6 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
+import { afterPendingPop } from 'household-ui/ui/pendingPop.ts'
 import { TopAppBarNavigation } from 'household-ui/shell/TopAppBar.tsx'
 import ArrowBack from '~icons/material-symbols/arrow-back'
 import { canGoBack, dropGuard } from '../routes.ts'
@@ -22,12 +23,28 @@ export interface BackButtonProps {
 export function BackButton({ fallback, dirty = false, discardMessage = 'Your changes will be lost.' }: BackButtonProps) {
   const [asking, setAsking] = useState(false)
   const leave = () => dropGuard(() => (canGoBack() ? history.back() : location.replace(fallback)))
+  // The dialog holds a history entry of its own while open. Discard closes it first and leaves once that entry is popped,
+  // so the leave guard's entry is the one `dropGuard` finds on top and takes off.
+  const discarding = useRef(false)
+  useEffect(() => {
+    if (asking || !discarding.current) return
+    discarding.current = false
+    afterPendingPop(leave)
+  }, [asking])
   // The browser's Back from a dirty screen is caught the same way as the arrow, and asks.
   useLeaveGuard(dirty, () => setAsking(true))
   return (
     <TopAppBarNavigation>
       <IconButton symbol={ArrowBack} label="Back" onClick={() => (dirty ? setAsking(true) : leave())} />
-      <DiscardDialog supportingText={discardMessage} open={asking} onDiscard={leave} onCancel={() => setAsking(false)} />
+      <DiscardDialog
+        supportingText={discardMessage}
+        open={asking}
+        onDiscard={() => {
+          discarding.current = true
+          setAsking(false)
+        }}
+        onCancel={() => setAsking(false)}
+      />
     </TopAppBarNavigation>
   )
 }

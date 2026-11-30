@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { fieldId } from './recipe-form.ts'
 import type { ComponentChild } from 'preact'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -1052,7 +1052,26 @@ describe('RecipeEditor leaving with unsaved changes', () => {
   const answer = (name: 'Discard' | 'Cancel') => fireEvent.click(within(dialog()).getByRole('button', { name }))
   const routed = () => dispatchEvent(new HashChangeEvent('hashchange'))
 
-  afterEach(() => vi.restoreAllMocks())
+  /** Resolves once the history has stopped traversing: no popstate for a whole tick, so every Back issued so far has landed. */
+  const historyQuiet = async () => {
+    let traversed = true
+    const onPop = () => (traversed = true)
+    addEventListener('popstate', onPop)
+    while (traversed) {
+      traversed = false
+      await new Promise((resolve) => setTimeout(resolve, 15))
+    }
+    removeEventListener('popstate', onPop)
+  }
+
+  // The kit Dialog waits for the pop it issued to land before the next one opens, and a mocked Back never lands, so land it here.
+  // Unmounting the editor takes its leave guard off with a real Back, which is let land before the next test starts.
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    dispatchEvent(new PopStateEvent('popstate'))
+    cleanup()
+    await historyQuiet()
+  })
 
   it.each([
     ['a Recipe being edited', true],
@@ -1081,7 +1100,7 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(back).not.toHaveBeenCalled()
     answer('Cancel')
     expect(modal()).not.toHaveAttribute('open')
-    expect(back).not.toHaveBeenCalled()
+    expect(back).toHaveBeenCalledOnce() // the dialog popping the history entry it pushed; nothing is left
     expect(field('Title')).toHaveValue('Waffles')
   })
 
@@ -1114,7 +1133,7 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     appBarBack()
     fireEvent(modal(), new Event('cancel', { cancelable: true }))
     expect(modal()).not.toHaveAttribute('open')
-    expect(back).not.toHaveBeenCalled()
+    expect(back).toHaveBeenCalledOnce() // the dialog popping the history entry it pushed; nothing is left
     expect(field('Title')).toHaveValue('Waffles')
   })
 
@@ -1127,7 +1146,7 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     fireEvent.mouseDown(modal(), { clientX: -1, clientY: -1 })
     fireEvent.click(modal(), { clientX: -1, clientY: -1 })
     expect(modal()).not.toHaveAttribute('open')
-    expect(back).not.toHaveBeenCalled()
+    expect(back).toHaveBeenCalledOnce() // the dialog popping the history entry it pushed; nothing is left
     expect(field('Title')).toHaveValue('Waffles')
   })
 
@@ -1148,6 +1167,8 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     await waitFor(() => expect(location.hash).toBe('#/earlier'))
     location.hash = '#/recipes/new'
     await waitFor(() => expect(location.hash).toBe('#/recipes/new'))
+    // The navigations above raise popstate events of their own a little later, which must not land on the editor's own history entries.
+    await historyQuiet()
     render_()
   }
 
@@ -1180,6 +1201,8 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     answer('Cancel')
     expect(modal()).not.toHaveAttribute('open')
     expect(field('Title')).toHaveValue('Waffles')
+    // The dialog pops its own history entry as it closes; the next Back is the user's, after that has landed.
+    await historyQuiet()
     history.back()
     await waitFor(() => expect(modal()).toHaveAttribute('open'))
     expect(location.hash).toBe('#/recipes/new')
