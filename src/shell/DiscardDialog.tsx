@@ -11,11 +11,19 @@ interface DiscardDialogProps {
   readonly onCancel: () => void
 }
 
+/** The backdrop belongs to the dialog element, so a pointer event on it targets the dialog itself, as does one on its padding: only a point outside the box is the backdrop. */
+function isBackdropPoint(event: MouseEvent & { currentTarget: HTMLDialogElement }) {
+  if (event.target !== event.currentTarget) return false
+  const box = event.currentTarget.getBoundingClientRect()
+  return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom
+}
+
 /** A modal that asks whether to throw the screen's changes away; closing it any other way than Discard is Cancel. */
 export function DiscardDialog({ open, onDiscard, onCancel }: DiscardDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useUniqueId()
   const supportingId = useUniqueId()
+  const pressedBackdrop = useRef(false)
   useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog) return
@@ -31,6 +39,15 @@ export function DiscardDialog({ open, onDiscard, onCancel }: DiscardDialogProps)
       onCancel={(event) => {
         event.preventDefault()
         onCancel()
+      }}
+      onMouseDown={(event) => {
+        pressedBackdrop.current = isBackdropPoint(event)
+      }}
+      onClick={(event) => {
+        // A drag that starts inside the box and ends outside it still clicks the dialog element, so only a press and a release both on the backdrop count.
+        const pressed = pressedBackdrop.current
+        pressedBackdrop.current = false
+        if (pressed && isBackdropPoint(event)) onCancel()
       }}
       onClose={() => open && onCancel()}
     >

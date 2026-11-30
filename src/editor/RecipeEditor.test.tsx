@@ -1103,6 +1103,19 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(within(row as HTMLElement).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Discard'])
   })
 
+  it('a tap on the backdrop keeps the edits', () => {
+    routed()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    fireEvent.mouseDown(modal(), { clientX: -1, clientY: -1 })
+    fireEvent.click(modal(), { clientX: -1, clientY: -1 })
+    expect(modal()).not.toHaveAttribute('open')
+    expect(back).not.toHaveBeenCalled()
+    expect(field('Title')).toHaveValue('Waffles')
+  })
+
   it('app bar Back after adding a blank Step to a saved Recipe still asks', () => {
     routed()
     const back = vi.spyOn(history, 'back').mockImplementation(() => {})
