@@ -9,6 +9,8 @@ interface DiscardDialogProps {
   readonly open: boolean
   readonly onDiscard: () => void
   readonly onCancel: () => void
+  /** What losing the changes costs, in the screen's own words. */
+  readonly supportingText: string
 }
 
 /** The backdrop belongs to the dialog element, so a pointer event on it targets the dialog itself, as does one on its padding: only a point outside the box is the backdrop. */
@@ -18,8 +20,12 @@ function isBackdropPoint(event: MouseEvent & { currentTarget: HTMLDialogElement 
   return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom
 }
 
-/** A modal that asks whether to throw the screen's changes away; closing it any other way than Discard is Cancel. */
-export function DiscardDialog({ open, onDiscard, onCancel }: DiscardDialogProps) {
+/**
+ * A modal that asks whether to throw the screen's changes away; closing it any other way than Discard is Cancel.
+ * Not household-ui's ConfirmDialog: that renders through Dialog, which pushes and pops its own history entry and so
+ * collides with the leave guard's entry when Discard goes back (see BackButton), and sets no aria-describedby.
+ */
+export function DiscardDialog({ open, onDiscard, onCancel, supportingText }: DiscardDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useUniqueId()
   const supportingId = useUniqueId()
@@ -57,7 +63,7 @@ export function DiscardDialog({ open, onDiscard, onCancel }: DiscardDialogProps)
         </h2>
       </div>
       <p class="ui-confirm-dialog__supporting-text" id={supportingId}>
-        Your changes to this Recipe will be lost.
+        {supportingText}
       </p>
       <DialogActions>
         <Button variant="text" onClick={onCancel}>

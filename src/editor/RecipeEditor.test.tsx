@@ -1090,6 +1090,7 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
     fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
     appBarBack()
+    expect(dialog()).toHaveAccessibleName('Discard changes?')
     expect(dialog()).toHaveAccessibleDescription('Your changes to this Recipe will be lost.')
   })
 
@@ -1101,6 +1102,19 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     appBarBack()
     const row = dialog().querySelector('.ui-dialog-actions')!
     expect(within(row as HTMLElement).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Discard'])
+    expect(within(dialog()).getByRole('button', { name: 'Discard' }).className).toMatch(/destructive/)
+  })
+
+  it('Escape keeps the edits', () => {
+    routed()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    fireEvent(modal(), new Event('cancel', { cancelable: true }))
+    expect(modal()).not.toHaveAttribute('open')
+    expect(back).not.toHaveBeenCalled()
+    expect(field('Title')).toHaveValue('Waffles')
   })
 
   it('a tap on the backdrop keeps the edits', () => {
