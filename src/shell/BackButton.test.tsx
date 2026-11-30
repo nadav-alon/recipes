@@ -39,3 +39,14 @@ it('describes the discard dialog by its supporting line', () => {
   fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Back' }))
   expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toHaveAccessibleDescription('The recipe edits will be lost.')
 })
+
+it('describes the discard dialog by its supporting line', () => {
+  vi.spyOn(history, 'back').mockImplementation(() => {})
+  render(
+    <TopAppBar title="Somewhere">
+      <BackButton fallback="#/fallback" dirty discardMessage="The recipe edits will be lost." />
+    </TopAppBar>,
+  )
+  fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Back' }))
+  expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toHaveAccessibleDescription('The recipe edits will be lost.')
+})
