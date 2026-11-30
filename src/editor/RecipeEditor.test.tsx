@@ -1084,6 +1084,15 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(field('Title')).toHaveValue('Waffles')
   })
 
+  it('the prompt is named by its title and described by its supporting line', () => {
+    routed()
+    vi.spyOn(history, 'back').mockImplementation(() => {})
+    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
+    appBarBack()
+    expect(dialog()).toHaveAccessibleDescription('Your changes to this Recipe will be lost.')
+  })
+
   it('app bar Back after adding a blank Step to a saved Recipe still asks', () => {
     routed()
     const back = vi.spyOn(history, 'back').mockImplementation(() => {})
