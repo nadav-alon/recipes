@@ -22,6 +22,8 @@ export interface BackButtonProps {
  */
 export function BackButton({ fallback, dirty = false, discardMessage = 'Your changes will be lost.' }: BackButtonProps) {
   const [asking, setAsking] = useState(false)
+  // Bumped to remount the dialog, so it opens afresh with a history entry of its own.
+  const [dialogRun, setDialogRun] = useState(0)
   const leave = () => dropGuard(() => (canGoBack() ? history.back() : location.replace(fallback)))
   // The dialog holds a history entry of its own while open. Discard closes it first and leaves once that entry is popped,
   // so the leave guard's entry is the one `dropGuard` finds on top and takes off.
@@ -37,13 +39,18 @@ export function BackButton({ fallback, dirty = false, discardMessage = 'Your cha
     <TopAppBarNavigation>
       <IconButton symbol={ArrowBack} label="Back" onClick={() => (dirty ? setAsking(true) : leave())} />
       <DiscardDialog
+        key={dialogRun}
         supportingText={discardMessage}
         open={asking}
         onDiscard={() => {
           discarding.current = true
           setAsking(false)
         }}
-        onCancel={() => setAsking(false)}
+        onCancel={() => {
+          // A browser Back that lands on the leave guard's entry has dropped the dialog's own entry: that is not a Cancel, so keep asking.
+          if (asking && (history.state as { readonly leaveGuard?: number } | null)?.leaveGuard !== undefined) setDialogRun((run) => run + 1)
+          else setAsking(false)
+        }}
       />
     </TopAppBarNavigation>
   )

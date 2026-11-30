@@ -12,6 +12,7 @@ import type { RecipeEntry } from '../recipes/recipe-store.ts'
 import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
 import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
 import { RecipeEditor } from './RecipeEditor.tsx'
+import { historyQuiet } from '../test/history-quiet.ts'
 
 const item = (id: string, name: string, state: WatchedItem['state'], deleted = false): WatchedItem => ({
   id: core.itemId(id),
@@ -1050,25 +1051,16 @@ describe('RecipeEditor leaving with unsaved changes', () => {
   const dialog = () => screen.getByRole('dialog', { name: 'Discard changes?' })
   const modal = () => document.querySelector('dialog')!
   const answer = (name: 'Discard' | 'Cancel') => fireEvent.click(within(dialog()).getByRole('button', { name }))
+  /** The leave guard's entry is the current one: the dialog's own entry is gone and the editor was not left. */
+  const stayedOnGuard = () => {
+    expect(location.hash).toBe('#/recipes/new')
+    expect(history.state).toMatchObject({ leaveGuard: expect.any(Number) })
+  }
   const routed = () => dispatchEvent(new HashChangeEvent('hashchange'))
 
-  /** Resolves once the history has stopped traversing: no popstate for a whole tick, so every Back issued so far has landed. */
-  const historyQuiet = async () => {
-    let traversed = true
-    const onPop = () => (traversed = true)
-    addEventListener('popstate', onPop)
-    while (traversed) {
-      traversed = false
-      await new Promise((resolve) => setTimeout(resolve, 15))
-    }
-    removeEventListener('popstate', onPop)
-  }
-
-  // The kit Dialog waits for the pop it issued to land before the next one opens, and a mocked Back never lands, so land it here.
-  // Unmounting the editor takes its leave guard off with a real Back, which is let land before the next test starts.
+  // household-ui's Dialog waits for the pop it issued to land before the next one opens; unmounting the editor takes its leave guard off with a real Back, which is let land before the next test starts.
   afterEach(async () => {
     vi.restoreAllMocks()
-    dispatchEvent(new PopStateEvent('popstate'))
     cleanup()
     await historyQuiet()
   })
@@ -1089,18 +1081,18 @@ describe('RecipeEditor leaving with unsaved changes', () => {
   it.each([
     ['a Recipe being edited', true],
     ['a new Recipe', false],
-  ])('app bar Back from a dirty editor of %s asks, and Cancel stays with the edits', (_name, editing) => {
-    routed()
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+  ])('app bar Back from a dirty editor of %s asks, and Cancel stays with the edits', async (_name, editing) => {
     const store = fakeRecipeStore([pancakes()])
-    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={editing ? stored(store)[0] : undefined} />)
+    await openedFromElsewhere(() =>
+      render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={editing ? stored(store)[0] : undefined} />),
+    )
     fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
     appBarBack()
     expect(modal()).toHaveAttribute('open')
-    expect(back).not.toHaveBeenCalled()
     answer('Cancel')
     expect(modal()).not.toHaveAttribute('open')
-    expect(back).toHaveBeenCalledOnce() // the dialog popping the history entry it pushed; nothing is left
+    await historyQuiet()
+    stayedOnGuard()
     expect(field('Title')).toHaveValue('Waffles')
   })
 
@@ -1125,28 +1117,26 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     expect(within(dialog()).getByRole('button', { name: 'Discard' }).className).toMatch(/destructive/)
   })
 
-  it('Escape keeps the edits', () => {
-    routed()
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
-    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+  it('Escape keeps the edits', async () => {
+    await openedFromElsewhere(() => render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />))
     fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
     appBarBack()
     fireEvent(modal(), new Event('cancel', { cancelable: true }))
     expect(modal()).not.toHaveAttribute('open')
-    expect(back).toHaveBeenCalledOnce() // the dialog popping the history entry it pushed; nothing is left
+    await historyQuiet()
+    stayedOnGuard()
     expect(field('Title')).toHaveValue('Waffles')
   })
 
-  it('a tap on the backdrop keeps the edits', () => {
-    routed()
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
-    render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />)
+  it('a tap on the backdrop keeps the edits', async () => {
+    await openedFromElsewhere(() => render(<RecipeEditor store={fakeRecipeStore([])} itemsPort={itemsPort()} />))
     fireEvent.input(field('Title'), { target: { value: 'Waffles' } })
     appBarBack()
     fireEvent.mouseDown(modal(), { clientX: -1, clientY: -1 })
     fireEvent.click(modal(), { clientX: -1, clientY: -1 })
     expect(modal()).not.toHaveAttribute('open')
-    expect(back).toHaveBeenCalledOnce() // the dialog popping the history entry it pushed; nothing is left
+    await historyQuiet()
+    stayedOnGuard()
     expect(field('Title')).toHaveValue('Waffles')
   })
 
@@ -1229,7 +1219,9 @@ describe('RecipeEditor leaving with unsaved changes', () => {
     history.back()
     await waitFor(() => expect(modal()).toHaveAttribute('open'))
     history.back()
-    await waitFor(() => expect(location.hash).toBe('#/recipes/new'))
+    await historyQuiet()
+    expect(location.hash).toBe('#/recipes/new')
+    expect(history.state).toHaveProperty('ui-dialog') // asking again, on a fresh entry of the dialog's own above the guard's
     expect(modal()).toHaveAttribute('open')
     expect(field('Title')).toHaveValue('Waffles')
     answer('Discard')
