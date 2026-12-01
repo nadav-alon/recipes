@@ -603,14 +603,52 @@ describe('RecipeView top app bar', () => {
     expect(bar.getByRole('button', { name: 'Back' })).toBeInTheDocument()
   })
 
-  it('shows the full title in the body while the bar is the one heading for it', () => {
+  describe('the title in the body', () => {
     const title = 'A very long pancake recipe with buttermilk, blueberries and a drizzle of maple syrup'
-    render(<RecipeView recipeId={rid} recipe={recipe({ title })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
-    expect(screen.getAllByRole('heading', { name: title })).toHaveLength(1)
-    const bodyCopy = screen.getAllByText(title).find((copy) => !screen.getByRole('banner').contains(copy))
-    expect(bodyCopy).toBeDefined()
-    if (!bodyCopy) return
-    expect(bodyCopy.closest('[aria-hidden="true"]')).not.toBeNull()
+    const proto = HTMLElement.prototype as unknown as Record<string, unknown>
+    const originals = {
+      scrollHeight: Object.getOwnPropertyDescriptor(proto, 'scrollHeight'),
+      clientHeight: Object.getOwnPropertyDescriptor(proto, 'clientHeight'),
+    }
+    afterEach(() => {
+      for (const [key, original] of Object.entries(originals)) {
+        if (original) Object.defineProperty(proto, key, original)
+        else delete proto[key]
+      }
+    })
+    function barTitleHeights(scrollHeight: number, clientHeight: number) {
+      // Only the bar's title reports the stubbed heights; every other element keeps jsdom's 0.
+      const stub = (value: number) => ({
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('shell-top-bar__title') ? value : 0
+        },
+      })
+      Object.defineProperty(proto, 'scrollHeight', stub(scrollHeight))
+      Object.defineProperty(proto, 'clientHeight', stub(clientHeight))
+    }
+    function renderTitled() {
+      render(<RecipeView recipeId={rid} recipe={recipe({ title })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    }
+
+    it('is left out when the bar shows the whole title', () => {
+      barTitleHeights(40, 40)
+      renderTitled()
+      expect(screen.getAllByText(title)).toHaveLength(1)
+      expect(screen.getByRole('banner')).toContainElement(screen.getByText(title))
+    })
+
+    it('shows whole, hidden from assistive technology, when the bar truncates it', async () => {
+      barTitleHeights(120, 48)
+      renderTitled()
+      expect(screen.getAllByRole('heading', { name: title })).toHaveLength(1)
+      const bodyCopy = await waitFor(() => {
+        const copy = screen.getAllByText(title).find((candidate) => !screen.getByRole('banner').contains(candidate))
+        expect(copy).toBeDefined()
+        return copy
+      })
+      expect(bodyCopy?.closest('[aria-hidden="true"]')).not.toBeNull()
+    })
   })
 })
 
