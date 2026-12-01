@@ -240,6 +240,8 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
   const markNotOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, 'enough', () => showSnackbar({ text: `${marking.ingredientName} marked as not out` }))
 
+  const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
+
   return (
     <TopAppBar title={recipe.title}>
       <article class="screen recipe-view">
@@ -262,9 +264,9 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
               target="_blank"
               rel="noopener"
               class="ui-button ui-button--text source-link"
-              aria-label={`Source, ${sourceHost(recipe.sourceUrl)}, opens in a new tab`}
+              aria-label={`Source, ${host}, opens in a new tab`}
             >
-              {sourceHost(recipe.sourceUrl)} <span aria-hidden="true">↗</span>
+              {host} <span aria-hidden="true">↗</span>
             </a>
           </p>
         )}

@@ -236,13 +236,27 @@ describe('RecipeView sections', () => {
       />,
     )
     expect(screen.getByText(/Servings: 4/)).toBeInTheDocument()
-    const source = screen.getByRole('link', { name: /^Source, example\.com/ })
+    const source = screen.getByRole('link', { name: 'Source, example.com, opens in a new tab' })
     expect(source).toHaveTextContent('example.com ↗')
     expect(source).toHaveClass('ui-button', 'ui-button--text', 'source-link')
     expect(source).toHaveAttribute('href', 'https://example.com/p')
     expect(source).toHaveAttribute('target', '_blank')
     expect(source).toHaveAttribute('rel', 'noopener')
     expect(screen.getByText('Rest the batter')).toBeInTheDocument()
+  })
+
+  it('shows a Source that is not a URL as written', () => {
+    render(
+      <RecipeView
+        recipeId={rid}
+        recipe={recipe({ sourceUrl: "Grandma's card" })}
+        items={items}
+        itemsPort={fakeItemsPort([])}
+        {...defaults}
+      />,
+    )
+    const source = screen.getByRole('link', { name: "Source, Grandma's card, opens in a new tab" })
+    expect(source).toHaveTextContent("Grandma's card ↗")
   })
 
   it('leaves out Servings, the source link and notes when absent', () => {
