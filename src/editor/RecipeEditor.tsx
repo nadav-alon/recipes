@@ -7,6 +7,7 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
+import { Icon } from 'household-ui/ui/Icon.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
@@ -16,6 +17,7 @@ import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextArea } from 'household-ui/ui/TextArea.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
+import Add from '~icons/material-symbols/add'
 import ArrowDownward from '~icons/material-symbols/arrow-downward'
 import ArrowUpward from '~icons/material-symbols/arrow-upward'
 import Delete from '~icons/material-symbols/delete'
@@ -241,6 +243,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
                 setAddedKey(ingredient.key)
               }}
             >
+              <Icon symbol={Add} />
               Add Ingredient
             </Button>
           </EditorSection>
@@ -545,6 +548,7 @@ function StepList({ label, heading, steps, idOf, fieldProps, onChange, onAddedKe
           onAddedKey(step.key)
         }}
       >
+        <Icon symbol={Add} />
         Add {label}
       </Button>
     </EditorSection>

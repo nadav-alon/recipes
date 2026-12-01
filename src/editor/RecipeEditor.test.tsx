@@ -1445,3 +1445,14 @@ describe('RecipeEditor save while offline', () => {
     expect(screen.queryByText(SAVED_OFFLINE)).not.toBeInTheDocument()
   })
 })
+
+describe.each(['Add Ingredient', 'Add Prep Step', 'Add Step'])('RecipeEditor %s button', (name) => {
+  it('leads with a decorative plus icon before its label', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    const button = screen.getByRole('button', { name })
+    const icon = button.firstElementChild
+    expect(icon?.tagName.toLowerCase()).toBe('svg')
+    expect(icon).toHaveAttribute('aria-hidden', 'true')
+    expect(button.textContent).toBe(name)
+  })
+})
