@@ -39,10 +39,10 @@ describe('pre-Household cards', () => {
     for (const state of [':visited', ':hover', ':focus-visible']) expect(link, state).toContain(`a.ui-button--filled${state}`)
   })
 
-  it('drops the underline and keeps the 48px target, like the Retry button', () => {
+  it('drops the underline and leaves the 48px target to the kit', () => {
     const link = /\.ui-centred-card__surface a\.ui-button--filled[^{]*\{[^}]*\}/.exec(css)?.[0] ?? ''
     expect(link).toMatch(/text-decoration:\s*none/)
-    expect(link).toMatch(/min-height:\s*3rem/)
+    expect(link).not.toMatch(/min-height/)
   })
 })
 
@@ -199,11 +199,11 @@ describe('floating button and snackbar placement', () => {
 })
 
 describe('sign-in screen', () => {
-  it('centres its content and makes the sign-in button at least 48px tall', () => {
+  it('centres its content and leaves the sign-in button\'s 48px target to the kit', () => {
     expect(rule('main\\.screen\\.sign-in')).toMatch(/align-items:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/justify-content:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/min-height:\s*calc\(100dvh/)
-    expect(rule('main\\.screen\\.sign-in \\.ui-button')).toMatch(/min-height:\s*3rem/)
+    expect(css).not.toMatch(/main\.screen\.sign-in \.ui-button/)
   })
 })
 

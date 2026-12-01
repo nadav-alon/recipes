@@ -168,17 +168,13 @@ textarea {
   text-decoration: none;
 }
 
-/* The signed-out screen: the app's line and its one action, centred, with a tap target of at least 48px. */
+/* The signed-out screen: the app's line and its one action, centred. */
 main.screen.sign-in {
   align-items: center;
   justify-content: center;
   min-height: calc(100dvh - 4rem); /* the viewport less the TopAppBar */
   padding-bottom: var(--md-sys-spacing-4); /* no New Recipe button on this screen */
   text-align: center;
-}
-
-main.screen.sign-in .ui-button {
-  min-height: 3rem;
 }
 
 /* An Ingredient's quantity and unit share a row; each field takes half and may shrink so the row never overflows. */
@@ -239,13 +235,12 @@ main.screen.sign-in .ui-button {
 }
 
 /* The card's own link colour (.ui-centred-card__surface a) outranks the filled button's, which would paint the label in the button's fill.
-   Every link state keeps the on-primary colour, and the link drops the underline and takes the 48px target a button has, like Retry. */
+   Every link state keeps the on-primary colour, and the link drops the underline a button does not have. */
 .ui-centred-card__surface a.ui-button--filled,
 .ui-centred-card__surface a.ui-button--filled:visited,
 .ui-centred-card__surface a.ui-button--filled:hover,
 .ui-centred-card__surface a.ui-button--filled:focus-visible {
   color: var(--md-sys-color-on-primary);
-  min-height: 3rem;
   text-decoration: none;
 }
 
