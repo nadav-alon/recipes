@@ -292,3 +292,21 @@ describe('Stacked row trailing slot', () => {
     expect(listRowCss.replace(block, '')).not.toMatch(stackRule)
   })
 })
+
+describe('stacked alert banners', () => {
+  const rule = /((?:\.[\w-]+(?: [+>] \.[\w-]+)*,\s*)*\.ui-alert-banner \+ \.ui-alert-banner(?:,\s*[^{}]+?)?)\s*\{([^}]*)\}/.exec(css)
+  const selectors = (rule?.[1] ?? '').split(',').map((selector) => selector.trim())
+
+  it('stand one 8dp spacing step apart, whichever of the stacking selectors matches', () => {
+    expect(rule?.[2]).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+    expect(selectors).toEqual([
+      '.ui-alert-banner + .ui-alert-banner',
+      '.ui-alert-banner + .held-save > .ui-alert-banner',
+      '.held-save + .held-save > .ui-alert-banner',
+    ])
+  })
+
+  it('gives the held-save wrapper no box of its own', () => {
+    expect(/\.held-save\s*\{[^}]*display:\s*contents/.test(css)).toBe(true)
+  })
+})

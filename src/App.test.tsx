@@ -100,7 +100,7 @@ describe('App', () => {
     const failing = { ...store(), watch: (_onChange: unknown, onError?: (e: Error) => void) => (onError?.(new Error('permission-denied')), () => {}) }
     render(<App recipeStore={failing as never} itemsPort={fakeItemsPort([])} />)
     expect(screen.getByRole('alert')).toHaveTextContent('The Recipe could not be loaded.')
-    expectAlertBanner(screen.getByRole('alert'))
+    expectAlertBanner(screen.getByRole('alert'), 'urgent')
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('alert'))
     expect(screen.getByRole('main')).toHaveClass('screen')
     expect(screen.getByRole('banner')).toContainElement(screen.getByRole('button', { name: 'Back' }))
@@ -851,7 +851,8 @@ describe('App offline banner', () => {
         <App recipeStore={store()} itemsPort={fakeItemsPort([])} />
       </ConnectivityProvider>,
     )
-    expectAlertBanner(screen.getByText(OFFLINE).closest('.ui-alert-banner') as HTMLElement)
+    const banner = screen.getByText(OFFLINE).closest('.ui-alert-banner') as HTMLElement
+    expectAlertBanner(banner, 'advisory')
     act(() => connectivity.set(true))
     expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument()
     act(() => connectivity.set(false))

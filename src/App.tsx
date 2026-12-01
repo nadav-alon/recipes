@@ -107,7 +107,7 @@ export function App({ recipeStore, itemsPort }: AppProps) {
 
   return (
     <>
-      {!online && <AlertBanner message={OFFLINE_MESSAGE} />}
+      {!online && <AlertBanner message={OFFLINE_MESSAGE} tone="advisory" />}
       {shown.length > 0 && (
         <HeldSavesNotice
           held={shown}
@@ -176,7 +176,7 @@ function HeldSavesNotice({
           // The link has no handler of its own, so its click is heard here, where `display: contents` keeps the banner's layout.
           <div
             key={entry.key}
-            style={{ display: 'contents' }}
+            class="held-save"
             onClick={(e) => {
               if (!(e.target instanceof Element) || e.target.closest('a') === null) return
               // A click that opens the editor elsewhere leaves this tab's editor, and the browser's own handling, alone.
