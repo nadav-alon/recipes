@@ -49,6 +49,10 @@ describe('pre-Household cards', () => {
     expect(rule('\\.ui-centred-card')).toMatch(/overflow-wrap:\s*anywhere/)
   })
 
+  it("reserves the circular indicator's 3rem on the Unreachable card so Retry and Sign out do not move", () => {
+    expect(rule('\\.gate-retry-progress')).toMatch(/min-block-size:\s*3rem/)
+  })
+
   it('keeps the on-primary label colour over the card\'s link colour', () => {
     const link = /\.ui-centred-card__surface a\.ui-button--filled[^{]*\{[^}]*\}/.exec(css)?.[0] ?? ''
     expect(link).toMatch(/color:\s*var\(--md-sys-color-on-primary\)/)

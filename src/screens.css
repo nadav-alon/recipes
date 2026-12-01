@@ -297,6 +297,13 @@ main.screen.sign-in {
   color: var(--md-sys-color-on-secondary-container);
 }
 
+/* Holds the circular indicator's 48dp room on the Unreachable card whether or not a retry is running, so Retry and Sign out never move. */
+.gate-retry-progress {
+  display: grid;
+  place-items: center;
+  min-block-size: 3rem;
+}
+
 /* A screen waiting for its data: the progress indicator (and, where shown, its label), centred in the body under the app bar. */
 .screen--loading {
   display: grid;
