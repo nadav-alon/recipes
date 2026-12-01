@@ -58,6 +58,11 @@
   min-width: 0;
 }
 
+/* The section's Add button keeps its own width, at the start of the column, instead of stretching across it. */
+.editor-section > .ui-button {
+  align-self: flex-start;
+}
+
 h2 {
   margin: 0;
 }

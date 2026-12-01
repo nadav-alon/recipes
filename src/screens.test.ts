@@ -72,6 +72,12 @@ describe('Ingredient flag colours', () => {
   })
 })
 
+describe('Editor section Add button', () => {
+  it('hugs its label at the start of the column', () => {
+    expect(rule('\\.editor-section > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+  })
+})
+
 describe('Row card', () => {
   it('is outlined in a theme colour-role token, with a gap between consecutive cards', () => {
     const card = rule('\\.row-card')
