@@ -373,6 +373,16 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out', 'running low'])
   })
 
+  it('falls back to enough when the Item was set elsewhere and marked out again after "Actually out" here', async () => {
+    const port = fakeItemsPort([watched('running low')])
+    renderWith(port, flour)
+    await click(actuallyOut())
+    await act(() => port.setItemState(id('flour'), 'enough'))
+    await act(() => port.setItemState(id('flour'), 'out'))
+    await click(notOut())
+    expect(port.stateHistory(id('flour'))).toEqual(['out', 'enough', 'out', 'enough'])
+  })
+
   it('offers "Not out" after the Item is marked out here', async () => {
     renderWith(fakeItemsPort([watched('enough')]), flour)
     await click(actuallyOut())
