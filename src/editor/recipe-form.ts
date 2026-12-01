@@ -127,6 +127,7 @@ function quantityText(quantity: number): string {
 export const fieldId = {
   title: 'recipe-field-title',
   servings: 'recipe-field-servings',
+  sourceUrl: 'recipe-field-source-url',
   ingredient: (ingredient: IngredientDraft, part: 'name' | 'quantity') => `recipe-field-ingredient-${ingredient.key}-${part}`,
   prepStep: (step: StepDraft) => `recipe-field-prep-step-${step.key}`,
   step: (step: StepDraft) => `recipe-field-step-${step.key}`,
@@ -145,6 +146,10 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   const servings = draft.servings.trim()
   if (servings !== '' && !(Number.isInteger(Number(servings)) && Number(servings) > 0)) {
     found.push({ message: 'Servings must be a whole number above zero.', field: fieldId.servings })
+  }
+  const sourceUrl = draft.sourceUrl.trim()
+  if (sourceUrl !== '' && !URL.canParse(sourceUrl)) {
+    found.push({ message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl })
   }
   draft.ingredients.forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
@@ -258,6 +263,7 @@ export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] 
   const edited: string[] = []
   if (before.title !== after.title) edited.push(fieldId.title)
   if (before.servings !== after.servings) edited.push(fieldId.servings)
+  if (before.sourceUrl !== after.sourceUrl) edited.push(fieldId.sourceUrl)
   for (const ingredient of after.ingredients) {
     const was = before.ingredients.find((candidate) => candidate.key === ingredient.key)
     if (was === undefined) continue
