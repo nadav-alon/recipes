@@ -20,20 +20,25 @@ const stew: Recipe = {
 }
 
 describe('fieldProblems', () => {
+  const sourceUrlProblem = {
+    message: 'Enter a full web address, such as https://example.com/soup.',
+    field: fieldId.sourceUrl,
+  }
+
   it('names the Source URL field when the URL is not a full web address, and accepts a blank or valid one', () => {
-    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: 'not a url' })).toEqual([
-      { message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl },
-    ])
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: 'not a url' })).toEqual([sourceUrlProblem])
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: ' https://example.com/soup ' })).toEqual([])
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: '' })).toEqual([])
   })
 
-  it('names the Source URL field for addresses that are not http(s)', () => {
-    for (const sourceUrl of ['javascript:alert(1)', 'data:text/html,x', 'mailto:a@b.c']) {
-      expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl })).toEqual([
-        { message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl },
-      ])
-    }
+  it.each(['javascript:alert(1)', 'data:text/html,x', 'mailto:a@b.c'])(
+    'names the Source URL field for the non-http(s) address %s',
+    (sourceUrl) => {
+      expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl })).toEqual([sourceUrlProblem])
+    },
+  )
+
+  it('accepts an http address with surrounding whitespace', () => {
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: ' http://example.com ' })).toEqual([])
   })
 
