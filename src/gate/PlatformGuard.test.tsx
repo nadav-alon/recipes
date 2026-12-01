@@ -15,6 +15,11 @@ vi.mock('firebase/firestore', () => ({
 import { core } from 'data-platform'
 import { HOUSEHOLD_SETUP_DOC_URL, PlatformGuard } from './PlatformGuard.tsx'
 import { expectAlertBanner } from '../test/alert-banner.ts'
+import { App } from '../App.tsx'
+import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
+import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
+import { fakeItemsPort } from '../items/fake-items-port.ts'
+import { fakeRecipeStore } from '../recipes/fake-recipe-store.ts'
 
 const db = {} as Firestore
 const OUTDATED_MESSAGE = /This Household's data setup is out of date\./
@@ -77,5 +82,22 @@ describe('PlatformGuard dismissal', () => {
     first.unmount()
     render(<PlatformGuard db={db} />)
     expect(await screen.findByRole('alert')).toHaveTextContent(OUTDATED_MESSAGE)
+  })
+})
+
+describe('PlatformGuard beside the offline banner', () => {
+  it('leaves the two banners adjacent siblings, the shape the 8dp stacking rule matches', async () => {
+    mocks.data = { version: '0.1.0' }
+    render(
+      <ConnectivityProvider source={fakeConnectivity(false)}>
+        <PlatformGuard db={db} />
+        <App recipeStore={fakeRecipeStore()} itemsPort={fakeItemsPort([])} />
+      </ConnectivityProvider>,
+    )
+    const outdated = (await screen.findByText(OUTDATED_MESSAGE)).closest('.ui-alert-banner') as HTMLElement
+    const offline = screen.getByText(/You're offline/).closest('.ui-alert-banner') as HTMLElement
+    expectAlertBanner(outdated, 'urgent')
+    expectAlertBanner(offline, 'advisory')
+    expect(outdated.nextElementSibling).toBe(offline)
   })
 })

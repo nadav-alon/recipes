@@ -294,12 +294,19 @@ describe('Stacked row trailing slot', () => {
 })
 
 describe('stacked alert banners', () => {
-  it('stand one 8dp spacing step apart', () => {
-    const stacked = /\.ui-alert-banner \+ \.ui-alert-banner[^{]*\{[^}]*\}/.exec(css)?.[0] ?? ''
-    expect(stacked).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+  const rule = /((?:\.[\w-]+(?: [+>] \.[\w-]+)*,\s*)*\.ui-alert-banner \+ \.ui-alert-banner(?:,\s*[^{}]+?)?)\s*\{([^}]*)\}/.exec(css)
+  const selectors = (rule?.[1] ?? '').split(',').map((selector) => selector.trim())
+
+  it('stand one 8dp spacing step apart, whichever of the stacking selectors matches', () => {
+    expect(rule?.[2]).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+    expect(selectors).toEqual([
+      '.ui-alert-banner + .ui-alert-banner',
+      '.ui-alert-banner + .held-save > .ui-alert-banner',
+      '.held-save + .held-save > .ui-alert-banner',
+    ])
   })
 
-  it('counts a held-save banner in its display: contents wrapper', () => {
-    expect(css).toMatch(/\.ui-alert-banner \+ div > \.ui-alert-banner/)
+  it('gives the held-save wrapper no box of its own', () => {
+    expect(/\.held-save\s*\{[^}]*display:\s*contents/.test(css)).toBe(true)
   })
 })
