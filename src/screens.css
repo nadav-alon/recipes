@@ -58,8 +58,10 @@
   min-width: 0;
 }
 
-/* The section's Add button keeps its own width, at the start of the column, instead of stretching across it. */
-.editor-section > .ui-button {
+/* A button in a flex column (a section's Add button, a row card's own button) keeps its own width, at the start of the column,
+   instead of stretching across it. */
+.editor-section > .ui-button,
+.row-card > .ui-button {
   align-self: flex-start;
 }
 
@@ -208,10 +210,6 @@ main.screen.sign-in {
 .row-card > p,
 .row-card > ul {
   margin: 0;
-}
-
-.row-card > .ui-button {
-  align-self: flex-start;
 }
 
 /* A row's name and its Move and Remove controls share one line; a long name wraps instead of pushing them out. */
