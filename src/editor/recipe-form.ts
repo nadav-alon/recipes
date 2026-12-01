@@ -103,10 +103,11 @@ const FRACTION_OR_MIXED_NUMBER = /^(?:(?<whole>\d+)\s+)?(?<numerator>\d+)\/(?<de
  */
 function parseQuantity(text: string): number | undefined {
   const vulgar = VULGAR_FRACTION.exec(text)?.groups
-  if (vulgar) return Number(vulgar.whole ?? 0) + VULGAR_FRACTIONS[vulgar.character]
   const fraction = FRACTION_OR_MIXED_NUMBER.exec(text)?.groups
   if (fraction && (Number(fraction.numerator) === 0 || Number(fraction.denominator) === 0)) return undefined
-  const value = fraction
+  const value = vulgar
+    ? Number(vulgar.whole ?? 0) + VULGAR_FRACTIONS[vulgar.character]
+    : fraction
     ? Number(fraction.whole ?? 0) + Number(fraction.numerator) / Number(fraction.denominator)
     : /^\d+(\.\d+)?$/.test(text)
       ? Number(text)
