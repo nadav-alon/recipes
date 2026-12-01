@@ -45,7 +45,8 @@ const SCHEMA_REFUSED = {
 } as unknown as RecipeEntry
 /** The header of an Ingredient's card: its name and its Move and Remove controls. */
 const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.row-card-header')
-const openPicker = (row: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^(Choose|Change) Item for ${row}$`) }))
+const openPicker = (row: string, action: 'Choose' | 'Change' = 'Choose') =>
+  fireEvent.click(screen.getByRole('button', { name: `${action} Item for ${row}` }))
 const pickerRow = (name: string) => screen.getByRole('button', { name })
 const search = () => within(screen.getByRole('dialog')).getByLabelText('Search Items')
 
@@ -458,7 +459,7 @@ describe('RecipeEditor adding to the Catalogue', () => {
 describe('RecipeEditor unlinking and marking Assumed', () => {
   it('does not offer an Ingredient the Item it is already linked to', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entryOf('beef')} />)
-    openPicker('Ingredient 1')
+    openPicker('Ingredient 1', 'Change')
     fireEvent.input(search(), { target: { value: 'b' } })
     expect(screen.queryByRole('button', { name: /^Link Ingredient 1 to Beef/ })).toBeNull()
   })
@@ -542,6 +543,7 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     expect(within(screen.getByRole('group', { name: 'Ingredient 1' })).queryByText('Assumed')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     expect(screen.getByLabelText('Ingredient 1 assumed')).not.toBeChecked()
+    expect(within(screen.getByRole('group', { name: 'Ingredient 1' })).getByText('Always at hand, e.g. water — never checked')).toBeTruthy()
   })
 
   it('unticking Assumed on an unlinked Ingredient leaves it unlinked', async () => {
@@ -586,7 +588,7 @@ describe('RecipeEditor Ingredients linked to a soft-deleted Item', () => {
     expect(screen.getByText(says)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Old milk/ })).toBeNull()
 
-    openPicker('Ingredient 1')
+    openPicker('Ingredient 1', 'Change')
     fireEvent.input(search(), { target: { value: 'milk' } })
     fireEvent.click(pickerRow('Milk'))
     expect(screen.queryByText(says)).toBeNull()
@@ -985,7 +987,7 @@ describe('RecipeEditor item picker with no match', () => {
   it('says it without the hand-off for an Ingredient that is already linked', () => {
     const linked = entryOf('beef')
     render(<RecipeEditor store={fakeRecipeStore([linked])} itemsPort={itemsPort()} entry={linked} />)
-    openPicker('Ingredient 1')
+    openPicker('Ingredient 1', 'Change')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /to the Catalogue$/ })).toBeNull()

@@ -139,7 +139,13 @@ textarea {
 }
 
 .linked-line p {
+  flex: 1;
   margin: 0;
+}
+
+/* Unlink keeps its tap target however long the line beside it runs. */
+.linked-line button {
+  flex-shrink: 0;
 }
 
 /* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px.
