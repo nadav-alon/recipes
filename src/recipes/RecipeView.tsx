@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -41,6 +41,34 @@ interface ItemMarking {
 /** What "actually out" changed, so Undo can put the Item back. */
 interface MarkedOut extends ItemMarking {
   previous: core.State
+}
+
+/**
+ * Puts a marked-out Item back, but only while it is still the `out` that marking set; a newer State is left alone.
+ * It reads the Item from the port when called, so it holds after the Recipe view is gone.
+ */
+function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
+  let settled = false
+  let stop: (() => void) | undefined
+  const finish = () => {
+    settled = true
+    stop?.()
+  }
+  stop = itemsPort.watchItems(
+    (items) => {
+      if (settled) return
+      // The write starts before the watch ends, while the port still knows the Item's State.
+      if (items.find((item) => item.id === marking.itemId)?.state === 'out') {
+        itemsPort.setItemState(marking.itemId, marking.previous).catch((error: unknown) => showSnackbar({ text: messageOf(error) }))
+      }
+      finish()
+    },
+    (error) => {
+      if (!settled) showSnackbar({ text: messageOf(error) })
+      finish()
+    },
+  )
+  if (settled) stop()
 }
 
 const MISSING_REASON: Record<MissingReason, string> = {
@@ -199,32 +227,16 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       .finally(() => setWantedPending(false))
   }
 
-  const latestItems = useRef(items)
-  latestItems.current = items
-  // The snackbar outlives this view; once it is gone `latestItems` is frozen, so Undo is not honoured then.
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-
   const markOut = (marking: MarkedOut) =>
     setItemState(marking.itemId, 'out', () =>
       showSnackbar({
         text: `${marking.ingredientName} marked as out`,
-        action: {
-          label: 'Undo',
-          // Undo only restores while the Item is still the `out` this view set; a newer State is left alone.
-          onAction: () => {
-            if (mounted.current && latestItems.current.get(marking.itemId)?.state === 'out') setItemState(marking.itemId, marking.previous, () => {})
-          },
-        },
+        // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
+        action: { label: 'Undo', onAction: () => undoMarkedOut(itemsPort, marking) },
       }),
     )
 
-  // The snackbar shows one message at a time, so this replaces any "marked as out" Undo that is now dead.
+  // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
   const markNotOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, 'enough', () => showSnackbar({ text: `${marking.ingredientName} marked as not out` }))
 
