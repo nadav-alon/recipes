@@ -410,7 +410,7 @@ describe('RecipeView actually out', () => {
     renderWith(port, flour)
     await click(notOut())
     expect(await screen.findByRole('alert')).toHaveTextContent('denied')
-    expectAlertBanner(screen.getByRole('alert'))
+    expectAlertBanner(screen.getByRole('alert'), 'urgent')
     expect(screen.queryByText(/marked as not out/)).toBeNull()
   })
 
@@ -509,7 +509,7 @@ describe('RecipeView actually out', () => {
     renderWith(port, flour)
     await click(actuallyOut())
     expect(await screen.findByRole('alert')).toHaveTextContent('denied')
-    expectAlertBanner(screen.getByRole('alert'))
+    expectAlertBanner(screen.getByRole('alert'), 'urgent')
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
   })
 })
@@ -636,7 +636,7 @@ describe('RecipeView Want to make', () => {
   it('says so when the write is refused', async () => {
     view({}, () => Promise.reject(new Error('permission-denied')))
     fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
-    expectAlertBanner(await screen.findByRole('alert'))
+    expectAlertBanner(await screen.findByRole('alert'), 'urgent')
     expect(screen.getByRole('alert')).toHaveTextContent('permission-denied')
   })
 })
