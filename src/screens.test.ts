@@ -39,6 +39,7 @@ describe('pre-Household cards', () => {
     for (const state of [':visited', ':hover', ':focus-visible']) expect(link, state).toContain(`a.ui-button--filled${state}`)
   })
 
+  // The kit half rests on the ui-button class pins in src/gate/AuthGate.test.tsx; don't delete them as unrelated.
   it('drops the underline and leaves the 48px target to the kit', () => {
     const link = /\.ui-centred-card__surface a\.ui-button--filled[^{]*\{[^}]*\}/.exec(css)?.[0] ?? ''
     expect(link).toMatch(/text-decoration:\s*none/)
@@ -199,11 +200,16 @@ describe('floating button and snackbar placement', () => {
 })
 
 describe('sign-in screen', () => {
+  // The kit half is pinned by the ui-button class checks in src/gate/AuthGate.test.tsx; this test only checks no local min-height remains.
   it('centres its content and leaves the sign-in button\'s 48px target to the kit', () => {
     expect(rule('main\\.screen\\.sign-in')).toMatch(/align-items:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/justify-content:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/min-height:\s*calc\(100dvh/)
-    expect(css).not.toMatch(/main\.screen\.sign-in \.ui-button/)
+    const overrides = (css.match(/[^{}]+\{[^}]*\}/g) ?? []).filter((block) => {
+      const selector = block.slice(0, block.indexOf('{'))
+      return /sign-in/.test(selector) && /ui-button/.test(selector) && /min-height/.test(block)
+    })
+    expect(overrides).toEqual([])
   })
 })
 
