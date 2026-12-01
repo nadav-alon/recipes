@@ -11,7 +11,7 @@ import { Button } from 'household-ui/ui/Button.tsx'
 import { Fab } from 'household-ui/ui/Fab.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
-import { TextField } from 'household-ui/ui/TextField.tsx'
+import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
 import ChevronRight from '~icons/material-symbols/chevron-right'
 import Add from '~icons/material-symbols/add'
 import { LoadingScreen } from '../shell/LoadingScreen.tsx'
@@ -63,12 +63,7 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
         ) : (
           <Fab symbol={Add} label="New Recipe" onClick={newRecipe} />
         )}
-        <TextField
-          label="Search Recipes"
-          type="search"
-          value={query}
-          onInput={(e) => setQuery(e.currentTarget.value)}
-        />
+        <SearchBar label="Search Recipes" value={query} onChange={setQuery} />
         {noMatch ? (
           <p role="status">No Recipe matches “{query.trim()}”.</p>
         ) : (

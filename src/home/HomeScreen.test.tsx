@@ -376,6 +376,15 @@ describe('HomeScreen search', () => {
     expect(shown()).toEqual([expect.stringContaining('Pancakes')])
   })
 
+  it("is household-ui's SearchBar, whose Clear search button empties the query", () => {
+    home()
+    fireEvent.input(search(), { target: { value: 'salad' } })
+    expect(search()).toHaveClass('ui-search-bar__input')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(search()).toHaveValue('')
+    expect(shown()).toHaveLength(2)
+  })
+
   it('restores the sections when the search is cleared', () => {
     home()
     fireEvent.input(search(), { target: { value: 'salad' } })
