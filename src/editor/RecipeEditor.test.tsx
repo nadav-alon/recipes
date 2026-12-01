@@ -232,8 +232,8 @@ describe('RecipeEditor validation', () => {
     fireEvent.change(screen.getByLabelText('Ingredient 1 unit'), { target: { value: 'g' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A unit needs a quantity.')
-    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('A unit needs a quantity.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a quantity, or clear the unit.')
+    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a quantity, or clear the unit.')
     expect(onSaved).not.toHaveBeenCalled()
 
     fireEvent.input(screen.getByLabelText('Ingredient 1 quantity'), { target: { value: '5' } })
@@ -1328,7 +1328,7 @@ describe('RecipeEditor clearing refusals', () => {
     expect(field('Ingredient 2 quantity')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('clears "A unit needs a quantity." when the Unit is cleared', () => {
+  it('clears "Enter a quantity, or clear the unit." when the Unit is cleared', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))

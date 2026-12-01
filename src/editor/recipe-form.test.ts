@@ -61,10 +61,10 @@ describe('fieldProblems', () => {
     expect(fieldProblems(draftWithQuantity(quantity))).toEqual([])
   })
 
-  it('says a unit needs a quantity, about the quantity field', () => {
+  it('asks for a quantity when a unit is set, about the quantity field', () => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', unit: 'g' as const }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
-      { message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Enter a quantity, or clear the unit.', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 

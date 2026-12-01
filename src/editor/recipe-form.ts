@@ -183,7 +183,7 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
       found.push({ message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') })
     }
     if (ingredient.unit !== '' && quantity === '') {
-      found.push({ message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'Enter a quantity, or clear the unit.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
   })
   return found
@@ -283,7 +283,7 @@ export function without<T>(list: readonly T[], index: number): T[] {
   return list.filter((_, i) => i !== index)
 }
 
-/** The ids of the fields whose own value differs between two drafts of the same Recipe; a unit change counts for its quantity field too, which carries "A unit needs a quantity.". */
+/** The ids of the fields whose own value differs between two drafts of the same Recipe; a unit change counts for its quantity field too, which carries "Enter a quantity, or clear the unit.". */
 export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] {
   const edited: string[] = []
   if (before.title !== after.title) edited.push(fieldId.title)
