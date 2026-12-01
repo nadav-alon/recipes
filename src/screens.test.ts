@@ -92,6 +92,10 @@ describe('Row card', () => {
     expect(rule('\\.catalogue-hand-off')).not.toMatch(/margin/)
   })
 
+  it('pads 16px, the spacing-4 step', () => {
+    expect(rule('\\.row-card')).toMatch(/padding:\s*var\(--md-sys-spacing-4\)/)
+  })
+
   it('puts the name and the row controls on one line in the header', () => {
     const header = rule('\\.row-card-header')
     expect(header).toMatch(/display:\s*flex/)
