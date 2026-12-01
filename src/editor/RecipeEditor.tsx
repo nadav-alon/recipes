@@ -4,6 +4,7 @@ import type { core } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
+import { ConfirmDialog } from 'household-ui/ui/ConfirmDialog.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
@@ -168,6 +169,9 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     onSaved?.()
   }
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const deleteRecipe = () => (dirty ? setConfirmingDelete(true) : softDelete())
+
   const softDelete = () => {
     if (!entry) return
     // The editor is gone by the time these reject, so they are shown on the snackbar, which outlives it.
@@ -250,12 +254,25 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
           {entry && (
-            <Button variant="text" destructive onClick={softDelete}>
+            <Button variant="text" destructive onClick={deleteRecipe}>
               Delete Recipe
             </Button>
           )}
         </form>
       </TopAppBar>
+      <ConfirmDialog
+        open={confirmingDelete}
+        title="Delete Recipe?"
+        supportingText="Your unsaved changes to this Recipe will be lost."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => {
+          setConfirmingDelete(false)
+          softDelete()
+        }}
+        onCancel={() => setConfirmingDelete(false)}
+      />
     </>
   )
 }

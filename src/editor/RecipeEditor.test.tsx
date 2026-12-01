@@ -676,6 +676,42 @@ describe('RecipeEditor Delete Recipe placement', () => {
   })
 })
 
+describe('RecipeEditor Delete Recipe with unsaved changes', () => {
+  const entry: RecipeEntry = {
+    id: recipes.recipeId('stew'),
+    recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
+  }
+
+  it('asks before deleting, and deletes once confirmed', async () => {
+    const store = fakeRecipeStore([entry])
+    const onDeleted = vi.fn()
+    renderWithSnackbar(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onDeleted={onDeleted} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Stewed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Recipe' }))
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(stored(store).map((e) => e.id)).toEqual(['stew'])
+
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete Recipe?' })).getByRole('button', { name: 'Delete' }))
+    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted Stew')
+    await waitFor(() => expect(stored(store)).toEqual([]))
+  })
+
+  it('keeps the Recipe and the edits when cancelled', () => {
+    const store = fakeRecipeStore([entry])
+    const onDeleted = vi.fn()
+    renderWithSnackbar(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onDeleted={onDeleted} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Stewed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Recipe' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete Recipe?' })).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(stored(store).map((e) => e.id)).toEqual(['stew'])
+    expect(screen.getByLabelText('Title')).toHaveValue('Stewed')
+  })
+})
+
 describe('RecipeEditor refused saves', () => {
   it('moves focus to the messages when a save is blocked by no field, then again on the next blocked save', () => {
     render(<RecipeEditor store={fakeRecipeStore([SCHEMA_REFUSED])} itemsPort={itemsPort()} entry={SCHEMA_REFUSED} />)
