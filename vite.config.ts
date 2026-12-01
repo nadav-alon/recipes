@@ -33,7 +33,7 @@ export default defineConfig({
       manifest,
       // The manifest's versioned icon URLs are not file globs, so precache the bare files and let the `?v=` URLs hit them.
       includeAssets: iconSpecs.map((i) => i.file),
-      workbox: { ignoreURLParametersMatching: [/^v$/] },
+      workbox: { globPatterns: ['**/*.{js,wasm,css,html,woff2}'], ignoreURLParametersMatching: [/^v$/] },
     })],
   test: {
     environment: 'jsdom',
