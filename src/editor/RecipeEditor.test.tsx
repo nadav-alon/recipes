@@ -1006,7 +1006,7 @@ describe('RecipeEditor validation in place', () => {
     expect(field('Title')).toHaveAccessibleDescription('Give the Recipe a title.')
     expect(field('Servings')).toHaveAccessibleDescription('Enter a whole number above zero.')
     expect(field('Ingredient 1 quantity')).toBeInvalid()
-    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a number or fraction above zero, e.g. 1 1/2')
+    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a number or fraction above zero, e.g. 1 1/2.')
     expect(field('Ingredient 1 name')).not.toBeInvalid()
   })
 

@@ -180,7 +180,7 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
     const quantity = ingredient.quantity.trim()
     if (ingredient.name.trim() === '') found.push({ message: 'Name the Ingredient.', field: fieldId.ingredient(ingredient, 'name') })
     if (quantity !== '' && parseQuantity(quantity) === undefined) {
-      found.push({ message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'Enter a number or fraction above zero, e.g. 1 1/2.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
     if (ingredient.unit !== '' && quantity === '') {
       found.push({ message: 'Enter a quantity, or clear the unit.', field: fieldId.ingredient(ingredient, 'quantity') })
