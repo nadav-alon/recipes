@@ -29,8 +29,8 @@ export function AccountAction() {
       <IconButton symbol={AccountCircle} label="Account" onClick={() => setOpen(true)} />
       <Dialog open={open} title="Account" onClose={close}>
         <p>{member.email}</p>
-        <SignOutButton onClick={member.signOut} />
         <DialogActions>
+          <SignOutButton variant="text" onClick={member.signOut} />
           <Button variant="text" onClick={close}>
             Close
           </Button>
@@ -40,9 +40,9 @@ export function AccountAction() {
   )
 }
 
-export function SignOutButton({ onClick }: { onClick: () => void }) {
+export function SignOutButton({ variant = 'tonal', onClick }: { variant?: 'tonal' | 'text'; onClick: () => void }) {
   return (
-    <Button variant="tonal" onClick={onClick}>
+    <Button variant={variant} onClick={onClick}>
       Sign out
     </Button>
   )
