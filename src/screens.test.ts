@@ -238,7 +238,7 @@ describe('room for the floating New Recipe button', () => {
 })
 
 describe('Pill', () => {
-  it('takes its padding, corner radius and type size from one rule, with no copy on the flag or the Wanted tag', () => {
+  it('takes its padding, corner radius and label-medium type role from one rule, with no copy on the flag or the Wanted tag', () => {
     const pill = rule('\\.pill')
     expect(pill).toMatch(/padding:\s*var\(--md-sys-spacing-1\) var\(--md-sys-spacing-2\)/)
     expect(pill).toMatch(/line-height:\s*var\(--md-sys-typescale-label-medium-line-height\)/)
