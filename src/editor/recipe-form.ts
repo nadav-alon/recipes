@@ -239,7 +239,7 @@ export function recipeOf(draft: RecipeDraft, base?: Recipe): Recipe {
   return {
     ...kept,
     title: draft.title.trim(),
-    ingredients: draft.ingredients.map(ingredientOf),
+    ingredients: draft.ingredients.filter((ingredient) => !isBlankIngredient(ingredient)).map(ingredientOf),
     prepSteps: writtenSteps(draft.prepSteps),
     steps: writtenSteps(draft.steps),
     ...optional('servings', servings === '' ? undefined : Number(servings)),

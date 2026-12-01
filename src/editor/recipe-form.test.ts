@@ -100,6 +100,15 @@ describe('recipeOf', () => {
     expect(() => validatedRecipe(recipe)).not.toThrow()
   })
 
+  it('drops a wholly empty Ingredient row, keeping the others in order', () => {
+    const recipe = recipeOf({
+      ...emptyDraft(),
+      title: 'Soup',
+      ingredients: [{ ...emptyIngredient(), name: 'Salt' }, emptyIngredient(), { ...emptyIngredient(), name: 'Pepper' }],
+    })
+    expect(recipe.ingredients).toEqual([{ name: 'Salt' }, { name: 'Pepper' }])
+  })
+
   it('drops blank Prep Steps and Steps, keeping the others trimmed and in order', () => {
     const draft = {
       ...emptyDraft(),
