@@ -279,11 +279,7 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
   const handOffNoteId = useUniqueId()
   const link = linkStatus(ingredient.link, items)
   const assumed = ingredient.link.kind === 'assumed'
-  const [linkBeforeAssumed, setLinkBeforeAssumed] = useState<IngredientLink>(UNLINKED)
-  const toggleAssumed = (ticked: boolean) => {
-    if (ticked) setLinkBeforeAssumed(ingredient.link)
-    onChange({ link: ticked ? ASSUMED : linkBeforeAssumed })
-  }
+  const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
@@ -321,22 +317,24 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
         value={ingredient.prepNote}
         onInput={(e) => onChange({ prepNote: e.currentTarget.value })}
       />
-      {link.kind === 'soft-deleted' && (
-        <p>
-          {row} is linked to {link.item ? `${link.item.name}, ` : ''}an Item the Catalogue has soft-deleted. Pick another
-          Item to relink it.
-        </p>
-      )}
-      {link.kind === 'unchecked' && <p>{row} is linked to an Item, but the Items have not loaded to check it.</p>}
-      {link.kind === 'live' && (
-        <p>
-          Linked to {link.item.name} ({link.item.state})
-        </p>
-      )}
       {ingredient.link.kind === 'linked' && (
-        <Button variant="text" aria-label={`Unlink ${row}`} onClick={() => onChange({ link: UNLINKED })}>
-          Unlink
-        </Button>
+        <div class="linked-line">
+          {link.kind === 'soft-deleted' && (
+            <p>
+              {row} is linked to {link.item ? `${link.item.name}, ` : ''}an Item the Catalogue has soft-deleted. Pick another
+              Item to relink it.
+            </p>
+          )}
+          {link.kind === 'unchecked' && <p>{row} is linked to an Item, but the Items have not loaded to check it.</p>}
+          {link.kind === 'live' && (
+            <p>
+              Linked to {link.item.name} ({link.item.state})
+            </p>
+          )}
+          <Button variant="text" aria-label={`Unlink ${row}`} onClick={() => onChange({ link: UNLINKED })}>
+            Unlink
+          </Button>
+        </div>
       )}
       {ingredient.link.kind === 'unlinked' && handOff !== undefined && (
         <div class="catalogue-hand-off">
@@ -350,19 +348,21 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
           )}
         </div>
       )}
-      <ul>
-        <ListRow
-          headline="Assumed"
-          supporting="Always at hand, e.g. water — never checked"
-          control={
-            <Checkbox
-              aria-label={`${row} assumed`}
-              checked={assumed}
-              onChange={(e) => toggleAssumed(e.currentTarget.checked)}
-            />
-          }
-        />
-      </ul>
+      {ingredient.link.kind !== 'linked' && (
+        <ul>
+          <ListRow
+            headline="Assumed"
+            supporting="Always at hand, e.g. water — never checked"
+            control={
+              <Checkbox
+                aria-label={`${row} assumed`}
+                checked={assumed}
+                onChange={(e) => toggleAssumed(e.currentTarget.checked)}
+              />
+            }
+          />
+        </ul>
+      )}
       {!assumed && (
         <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ link: linkedTo(item.id) })} />
       )}
@@ -444,12 +444,13 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
     setQuery(name)
     setOpen(true)
   }
+  const action = linked === null ? 'Choose' : 'Change'
   return (
     <>
-      <Button variant="tonal" aria-label={`Choose Item for ${label}`} onClick={openWithName}>
-        Choose Item
+      <Button variant="tonal" aria-label={`${action} Item for ${label}`} onClick={openWithName}>
+        {action} Item
       </Button>
-      <Dialog open={open} title={`Choose an Item for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
+      <Dialog open={open} title={`${action} an Item for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
         <SearchBar
           id={searchId}
           label="Search Items"

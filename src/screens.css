@@ -130,6 +130,24 @@ textarea {
   max-width: 0.01px;
 }
 
+/* An Ingredient's link line with its Unlink action beside it. */
+.linked-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-1);
+}
+
+.linked-line p {
+  flex: 1;
+  margin: 0;
+}
+
+/* Unlink keeps its tap target however long the line beside it runs. */
+.linked-line button {
+  flex-shrink: 0;
+}
+
 /* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px.
    The card's gap sets it apart from the field above. */
 .catalogue-hand-off {
