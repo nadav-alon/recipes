@@ -116,7 +116,13 @@ function unitText(unit: recipes.IngredientUnit | undefined, quantity: number | u
 }
 
 /** The fraction characters a quantity's fractional part is written as. */
-const FRACTION_CHARACTER: ReadonlyArray<readonly [number, string]> = [[1 / 2, '½']]
+const FRACTION_CHARACTER: ReadonlyArray<readonly [number, string]> = [
+  [1 / 4, '¼'],
+  [1 / 3, '⅓'],
+  [1 / 2, '½'],
+  [2 / 3, '⅔'],
+  [3 / 4, '¾'],
+]
 
 /** Close enough to a fraction to be it: quantities like 1/3 are not exact in floating point. */
 const FRACTION_TOLERANCE = 1e-6
