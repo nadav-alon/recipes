@@ -45,6 +45,18 @@ describe('fieldProblems', () => {
     expect(fieldProblems(draft)).toEqual([])
   })
 
+  it.each(['½', '1½', '1 ½', '¾'])('accepts the vulgar-fraction quantity %s', (quantity) => {
+    expect(fieldProblems(draftWithQuantity(quantity))).toEqual([])
+  })
+
+  it.each(['½½', '½1', '-½', '1/2½', '0½½'])('rejects the malformed vulgar-fraction quantity %s', (quantity) => {
+    expect(fieldProblems(draftWithQuantity(quantity))).toHaveLength(1)
+  })
+
+  it.each([['½', 0.5], ['1½', 1.5], ['1 ¾', 1.75]])('stores the quantity %s as %s', (quantity, stored) => {
+    expect(recipeOf(draftWithQuantity(quantity)).ingredients[0].quantity).toBe(stored)
+  })
+
   it('says a unit needs a quantity, about the quantity field', () => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', unit: 'g' as const }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([

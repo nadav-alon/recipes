@@ -87,13 +87,23 @@ export function isClean(draft: RecipeDraft, recipe?: Recipe): boolean {
   return withoutKeys(draft) === withoutKeys(recipe ? draftOf(recipe) : emptyDraft())
 }
 
+/** The vulgar-fraction characters a phone keyboard or pasted recipe produces, with their values. */
+const VULGAR_FRACTIONS: Record<string, number> = {
+  '½': 1 / 2, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 1 / 4, '¾': 3 / 4, '⅕': 1 / 5, '⅖': 2 / 5, '⅗': 3 / 5, '⅘': 4 / 5,
+  '⅙': 1 / 6, '⅚': 5 / 6, '⅐': 1 / 7, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8, '⅑': 1 / 9, '⅒': 1 / 10,
+}
+
+const VULGAR_FRACTION = new RegExp(`^(?:(?<whole>\\d+)\\s*)?(?<character>[${Object.keys(VULGAR_FRACTIONS).join('')}])$`)
+
 const FRACTION_OR_MIXED_NUMBER = /^(?:(?<whole>\d+)\s+)?(?<numerator>\d+)\/(?<denominator>\d+)$/
 
 /**
  * The number a quantity's text stands for: plain decimal text (no exponent, hex or `Infinity`), a
- * fraction (`1/2`) or a mixed number (`1 1/2`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
+ * fraction (`1/2`) or a mixed number (`1 1/2`), or a vulgar-fraction character alone or after a whole number (`½`, `1½`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
  */
 function parseQuantity(text: string): number | undefined {
+  const vulgar = VULGAR_FRACTION.exec(text)?.groups
+  if (vulgar) return Number(vulgar.whole ?? 0) + VULGAR_FRACTIONS[vulgar.character]
   const fraction = FRACTION_OR_MIXED_NUMBER.exec(text)?.groups
   if (fraction && (Number(fraction.numerator) === 0 || Number(fraction.denominator) === 0)) return undefined
   const value = fraction
