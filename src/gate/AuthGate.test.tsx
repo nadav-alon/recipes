@@ -196,6 +196,28 @@ describe('AuthGate Retry from the Unreachable card', () => {
     expect(await screen.findByText('the app')).toBeInTheDocument()
   })
 
+  it("reserves the spinner's room between Retry and Sign out before, during and after a retry", async () => {
+    const retry = await unreachable()
+    const slot = () => document.querySelector('.gate-retry-progress')
+    const between = () => {
+      const s = slot()
+      return (
+        s !== null &&
+        !!(retry.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        !!(s.compareDocumentPosition(screen.getByRole('button', { name: 'Sign out' })) & Node.DOCUMENT_POSITION_FOLLOWING)
+      )
+    }
+    expect(between()).toBe(true)
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    mocks.householdExists.mockRejectedValueOnce(new Error('still offline'))
+    fireEvent.click(retry)
+    expect(between()).toBe(true)
+    expect(slot()).toContainElement(screen.getByRole('progressbar'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled())
+    expect(between()).toBe(true)
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
   it('leaves Retry enabled when the retry fails again', async () => {
     const retry = await unreachable()
     mocks.householdExists.mockRejectedValueOnce(new Error('still offline'))

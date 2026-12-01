@@ -135,7 +135,9 @@ export function AuthGate({ client, children }: AuthGateProps) {
           >
             Retry
           </Button>
-          {state.retrying && <ProgressIndicator variant="circular" label={CHECKING_LABEL} />}
+          <div class="gate-retry-progress">
+            {state.retrying && <ProgressIndicator variant="circular" label={CHECKING_LABEL} />}
+          </div>
           <SignOutButton onClick={signOut} />
         </CentredCard>
       )
