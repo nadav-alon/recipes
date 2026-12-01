@@ -662,17 +662,17 @@ describe('RecipeEditor Save placement', () => {
 })
 
 describe('RecipeEditor Delete Recipe placement', () => {
-  it('puts Delete Recipe in the top app bar before Save, and not in the form', () => {
+  it('puts Delete Recipe at the foot of the form, and not in the top app bar', () => {
     const entry: RecipeEntry = {
       id: recipes.recipeId('stew'),
       recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
     }
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entry} />)
-    const bar = within(screen.getByRole('banner'))
-    const del = bar.getByRole('button', { name: 'Delete Recipe' })
-    expect(del.nextElementSibling).toBe(bar.getByRole('button', { name: 'Save' }))
+    expect(within(screen.getByRole('banner')).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
     const form = screen.getByLabelText('Title').closest('form')!
-    expect(within(form).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
+    const del = within(form).getByRole('button', { name: 'Delete Recipe' })
+    expect(del).toHaveTextContent('Delete Recipe')
+    expect(form.lastElementChild).toBe(del)
   })
 })
 
