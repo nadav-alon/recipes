@@ -28,6 +28,22 @@ describe('screen layout', () => {
   })
 })
 
+describe('screen column on desktop', () => {
+  const wide = /@media \(min-width: 600px\)\s*\{[^@]*?\.screen,\s*\.recipe-messages\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+
+  it('has a 600px block holding the column rule', () => {
+    expect(wide, 'no 600px media block with a `.screen, .recipe-messages` rule found').not.toBe('')
+  })
+
+  it('starts at the bar title from 600px, for the screen and the messages above the editor alike', () => {
+    expect(wide).toMatch(/margin-inline:\s*var\(--shell-column-start\)\s+auto/)
+  })
+
+  it('never outgrows the room right of its start', () => {
+    expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--shell-column-start\)\)/)
+  })
+})
+
 describe('pre-Household cards', () => {
   it('wrap long text so a 360px screen does not scroll sideways', () => {
     expect(rule('\\.ui-centred-card')).toMatch(/overflow-wrap:\s*anywhere/)
@@ -360,5 +376,11 @@ describe('Recipe view section spacing', () => {
   it('stands the sections 24px apart', () => {
     expect(rule('\\.recipe-view > section \\+ section')).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
     expect(rule('\\.recipe-view')).not.toMatch(/gap:/)
+  })
+})
+
+describe('floating button on desktop', () => {
+  it('puts household-ui\'s shell-content-start on the app root', () => {
+    expect(readFileSync('index.html', 'utf8')).toMatch(/<div id="app" class="shell-content-start">/)
   })
 })

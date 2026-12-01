@@ -670,17 +670,57 @@ describe('RecipeEditor Save placement', () => {
 })
 
 describe('RecipeEditor Delete Recipe placement', () => {
-  it('puts Delete Recipe in the top app bar before Save, and not in the form', () => {
+  it('puts Delete Recipe at the foot of the form, and not in the top app bar', () => {
     const entry: RecipeEntry = {
       id: recipes.recipeId('stew'),
       recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
     }
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entry} />)
-    const bar = within(screen.getByRole('banner'))
-    const del = bar.getByRole('button', { name: 'Delete Recipe' })
-    expect(del.nextElementSibling).toBe(bar.getByRole('button', { name: 'Save' }))
+    expect(within(screen.getByRole('banner')).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
     const form = screen.getByLabelText('Title').closest('form')!
-    expect(within(form).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
+    const del = within(form).getByRole('button', { name: 'Delete Recipe' })
+    // A visible label, not only an aria-label.
+    expect(del).toHaveTextContent('Delete Recipe')
+    expect(form.lastElementChild).toBe(del)
+  })
+})
+
+describe('RecipeEditor Delete Recipe with unsaved changes', () => {
+  const entry: RecipeEntry = {
+    id: recipes.recipeId('stew'),
+    recipe: { title: 'Stew', ingredients: [], prepSteps: [], steps: [] },
+  }
+
+  it('asks before deleting, and deletes once confirmed', async () => {
+    const store = fakeRecipeStore([entry])
+    const onDeleted = vi.fn()
+    renderWithSnackbar(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onDeleted={onDeleted} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Stewed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Recipe' }))
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(stored(store).map((e) => e.id)).toEqual(['stew'])
+
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete Recipe?' })).getByRole('button', { name: 'Delete' }))
+    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted Stew')
+    await waitFor(() => expect(stored(store)).toEqual([]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(stored(store).map((e) => e.id)).toEqual(['stew']))
+  })
+
+  it('keeps the Recipe and the edits when cancelled', () => {
+    const store = fakeRecipeStore([entry])
+    const onDeleted = vi.fn()
+    renderWithSnackbar(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onDeleted={onDeleted} />)
+    fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Stewed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Recipe' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete Recipe?' })).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(stored(store).map((e) => e.id)).toEqual(['stew'])
+    expect(screen.getByLabelText('Title')).toHaveValue('Stewed')
   })
 })
 

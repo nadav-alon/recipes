@@ -1,4 +1,4 @@
-/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one centred column that never outgrows the viewport. */
+/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one column that never outgrows the viewport, centred on a phone and starting at the bar title from 600px. */
 .screen {
   box-sizing: border-box;
   display: flex;
@@ -20,6 +20,16 @@
   margin: 0 auto;
   padding: 0 var(--md-sys-spacing-4);
   overflow-wrap: anywhere;
+}
+
+/* From 600px the column starts where the top app bar's title does (household-ui's --shell-column-start, 16dp before the title so the
+   column's own padding puts the content on it) instead of centring under a full-width bar. It may not outgrow the room right of its start. */
+@media (min-width: 600px) {
+  .screen,
+  .recipe-messages {
+    width: calc(100% - var(--shell-column-start));
+    margin-inline: var(--shell-column-start) auto;
+  }
 }
 
 /* A column of controls inside a card, which pads itself. */
