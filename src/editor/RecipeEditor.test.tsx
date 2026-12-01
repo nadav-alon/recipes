@@ -505,10 +505,11 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     expect((await save(store, onSaved))[0]).toEqual({ name: 'Beef', quantity: 500, unit: 'g' })
   })
 
-  it('marking an Ingredient Assumed clears its link, and the mark can be removed', async () => {
+  it('marking an unlinked Ingredient Assumed marks it, keeping the rest of the line', async () => {
     const store = fakeRecipeStore([entry])
     const onSaved = vi.fn()
     render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onSaved={onSaved} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
     fireEvent.click(screen.getByLabelText('Ingredient 2 assumed'))
 
@@ -520,36 +521,38 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
 
   it('explains Assumed under its checkbox', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
-    for (const row of ['Ingredient 1', 'Ingredient 2']) {
-      const line = within(screen.getByRole('group', { name: row })).getByText('Always at hand, e.g. water — never checked')
-      expect(line.closest('li')?.textContent).toContain('Assumed')
-    }
+    const line = within(screen.getByRole('group', { name: 'Ingredient 2' })).getByText('Always at hand, e.g. water — never checked')
+    expect(line.closest('li')?.textContent).toContain('Assumed')
   })
 
   it('hides Choose Item while Assumed is ticked', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 2' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Change Item for Ingredient 1' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
+    expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.queryByRole('button', { name: 'Change Item for Ingredient 1' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeNull()
     fireEvent.click(screen.getByLabelText('Ingredient 2 assumed'))
     expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 2' })).toBeTruthy()
   })
 
-  it('unticking Assumed before saving gives back the link it took', async () => {
+  it('hides Assumed while an Ingredient is linked, and shows it after Unlink', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    expect(screen.queryByLabelText('Ingredient 1 assumed')).toBeNull()
+    expect(within(screen.getByRole('group', { name: 'Ingredient 1' })).queryByText('Assumed')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
+    expect(screen.getByLabelText('Ingredient 1 assumed')).not.toBeChecked()
+  })
+
+  it('unticking Assumed on an unlinked Ingredient leaves it unlinked', async () => {
     const store = fakeRecipeStore([entry])
     const onSaved = vi.fn()
     render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onSaved={onSaved} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.queryByText(/^Linked to/)).toBeNull()
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.getByText(/^Linked to/)).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.queryByText(/^Linked to/)).toBeNull()
-    fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.getByText(/^Linked to/)).toBeTruthy()
 
-    expect((await save(store, onSaved))[0]).toEqual(beef)
+    expect((await save(store, onSaved))[0]).toEqual({ name: 'Beef', quantity: 500, unit: 'g' })
   })
 
   it('an Ingredient that was Assumed can be linked to an Item once the mark is removed', async () => {

@@ -279,11 +279,7 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
   const handOffNoteId = useUniqueId()
   const link = linkStatus(ingredient.link, items)
   const assumed = ingredient.link.kind === 'assumed'
-  const [linkBeforeAssumed, setLinkBeforeAssumed] = useState<IngredientLink>(UNLINKED)
-  const toggleAssumed = (ticked: boolean) => {
-    if (ticked) setLinkBeforeAssumed(ingredient.link)
-    onChange({ link: ticked ? ASSUMED : linkBeforeAssumed })
-  }
+  const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
@@ -352,19 +348,21 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
           )}
         </div>
       )}
-      <ul>
-        <ListRow
-          headline="Assumed"
-          supporting="Always at hand, e.g. water — never checked"
-          control={
-            <Checkbox
-              aria-label={`${row} assumed`}
-              checked={assumed}
-              onChange={(e) => toggleAssumed(e.currentTarget.checked)}
-            />
-          }
-        />
-      </ul>
+      {ingredient.link.kind !== 'linked' && (
+        <ul>
+          <ListRow
+            headline="Assumed"
+            supporting="Always at hand, e.g. water — never checked"
+            control={
+              <Checkbox
+                aria-label={`${row} assumed`}
+                checked={assumed}
+                onChange={(e) => toggleAssumed(e.currentTarget.checked)}
+              />
+            }
+          />
+        </ul>
+      )}
       {!assumed && (
         <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ link: linkedTo(item.id) })} />
       )}
