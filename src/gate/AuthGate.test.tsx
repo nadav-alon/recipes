@@ -191,28 +191,25 @@ describe('AuthGate Retry from the Unreachable card', () => {
     const busy = screen.getByRole('button', { name: /retry/i })
     expect(busy).toBeDisabled()
     expect(busy).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByRole('progressbar')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Checking your Household' })).toBeInTheDocument()
     settle(true)
     expect(await screen.findByText('the app')).toBeInTheDocument()
   })
 
   it("reserves the spinner's room between Retry and Sign out before, during and after a retry", async () => {
     const retry = await unreachable()
-    const slot = () => document.querySelector('.gate-retry-progress')
+    const slotEl = () => document.querySelector('.gate-retry-progress')
+    const follows = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
     const between = () => {
-      const s = slot()
-      return (
-        s !== null &&
-        !!(retry.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        !!(s.compareDocumentPosition(screen.getByRole('button', { name: 'Sign out' })) & Node.DOCUMENT_POSITION_FOLLOWING)
-      )
+      const el = slotEl()
+      return el !== null && follows(retry, el) && follows(el, screen.getByRole('button', { name: 'Sign out' }))
     }
     expect(between()).toBe(true)
     expect(screen.queryByRole('progressbar')).toBeNull()
     mocks.householdExists.mockRejectedValueOnce(new Error('still offline'))
     fireEvent.click(retry)
     expect(between()).toBe(true)
-    expect(slot()).toContainElement(screen.getByRole('progressbar'))
+    expect(slotEl()).toContainElement(screen.getByRole('progressbar'))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled())
     expect(between()).toBe(true)
     expect(screen.queryByRole('progressbar')).toBeNull()
