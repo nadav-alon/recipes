@@ -222,6 +222,26 @@ function IngredientLine({
   )
 }
 
+/** Whether the app bar's title is cut short, so the body has to carry the whole of it. Re-measured when the bar resizes. */
+function useBarTitleClamped(articleRef: { current: HTMLElement | null }, title: string): boolean {
+  const [clamped, setClamped] = useState(false)
+  useEffect(() => {
+    const bar = articleRef.current?.previousElementSibling
+    const barTitle = bar?.querySelector<HTMLElement>('.shell-top-bar__title')
+    if (!barTitle) return
+    const measure = () => setClamped(barTitle.scrollHeight > barTitle.clientHeight)
+    measure()
+    window.addEventListener('resize', measure)
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    observer?.observe(barTitle)
+    return () => {
+      window.removeEventListener('resize', measure)
+      observer?.disconnect()
+    }
+  }, [articleRef, title])
+  return clamped
+}
+
 export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSetWanted }: RecipeViewProps) {
   const [inFlight, setInFlight] = useState<ReadonlySet<core.ItemId>>(new Set())
   const [failure, setFailure] = useState<string | null>(null)
@@ -285,14 +305,19 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       showSnackbar({ text: `${marking.ingredientName} marked as not out` })
     })
 
+  const articleRef = useRef<HTMLElement | null>(null)
+  const titleClamped = useBarTitleClamped(articleRef, recipe.title)
+
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
     <TopAppBar title={recipe.title}>
-      <article class="screen recipe-view">
-        <p class="recipe-title" aria-hidden="true">
-          {recipe.title}
-        </p>
+      <article class="screen recipe-view" ref={articleRef}>
+        {titleClamped && (
+          <p class="recipe-title" aria-hidden="true">
+            {recipe.title}
+          </p>
+        )}
         <BackButton fallback={HOME_HREF} />
         <TopAppBarActions>
           <Button variant="text" onClick={() => navigate(editHref)}>
