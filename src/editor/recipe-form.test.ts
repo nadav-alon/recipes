@@ -64,6 +64,15 @@ describe('fieldProblems', () => {
     ])
   })
 
+  it('reports nothing for a wholly empty Ingredient row, but still needs a name when another field is filled', () => {
+    const blank = { ...emptyIngredient(), name: '  ' }
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [blank] })).toEqual([])
+    const noted = { ...emptyIngredient(), prepNote: 'diced' }
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [noted] })).toEqual([
+      { message: 'Needs a name.', field: fieldId.ingredient(noted, 'name') },
+    ])
+  })
+
   it('names the field of each problem, in the order the fields appear on the form', () => {
     const ingredient = { ...emptyIngredient(), quantity: '-2' }
     const draft = { ...emptyDraft(), title: 'Soup', servings: '1.5', ingredients: [ingredient] }

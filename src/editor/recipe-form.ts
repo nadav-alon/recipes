@@ -139,6 +139,15 @@ export interface Problem {
   readonly field?: string
 }
 
+/** Whether an Ingredient row has nothing filled in, which saving drops rather than rejects. */
+function isBlankIngredient(ingredient: IngredientDraft): boolean {
+  return (
+    ingredient.link.kind === 'unlinked' &&
+    ingredient.unit === '' &&
+    [ingredient.name, ingredient.quantity, ingredient.prepNote].every((text) => text.trim() === '')
+  )
+}
+
 /** What stops a draft being saved, in the order the fields appear on the form; empty when it can be. */
 export function fieldProblems(draft: RecipeDraft): Problem[] {
   const found: Problem[] = []
@@ -151,7 +160,7 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   if (sourceUrl !== '' && !URL.canParse(sourceUrl)) {
     found.push({ message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl })
   }
-  draft.ingredients.forEach((ingredient) => {
+  draft.ingredients.filter((ingredient) => !isBlankIngredient(ingredient)).forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
     if (ingredient.name.trim() === '') found.push({ message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') })
     if (quantity !== '' && parseQuantity(quantity) === undefined) {
