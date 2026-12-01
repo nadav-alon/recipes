@@ -94,9 +94,11 @@ export function differingItemName(ingredient: recipes.Ingredient, items: ItemsBy
 
 /**
  * How a screen names an Ingredient: its own name, followed by "(Item: …)" when it is linked to an
- * Item the Catalogue names differently. One convention for every screen that shows a linked Item.
+ * Item the Catalogue names differently. One convention for every screen that shows a live linked
+ * Item; a soft-deleted one is not covered (Home words it as "(Item deleted)").
  */
 export function ingredientLabel(ingredient: recipes.Ingredient, items: ItemsById): string {
   const itemName = differingItemName(ingredient, items)
-  return itemName === undefined ? ingredient.name : `${ingredient.name} (Item: ${itemName})`
+  const name = ingredient.name.trim()
+  return itemName === undefined ? name : `${name} (Item: ${itemName})`
 }

@@ -85,8 +85,10 @@ describe('RecipeView ingredients', () => {
     render(
       <RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Tom', itemId: id('tomatoes'), quantity: 2, unit: 'piece', prepNote: 'sliced' }, { name: 'tomatoes', itemId: id('tomatoes') }] })} items={named} itemsPort={fakeItemsPort([])} {...defaults} />,
     )
-    expect(line('Tom (Item: Tomatoes)')).toHaveTextContent('2 pieces, sliced')
+    const supporting = (row: HTMLElement) => row.querySelector('.ui-list-row__supporting')
+    expect(supporting(line('Tom (Item: Tomatoes)'))?.textContent).toBe('2 pieces, sliced')
     expect(line('tomatoes')).not.toHaveTextContent('Item:')
+    expect(supporting(line('tomatoes'))).toBeNull()
   })
 
   it('flags an Unlinked Ingredient as not in the Catalogue', () => {

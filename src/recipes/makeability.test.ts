@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { core, recipes } from 'data-platform'
-import { classifyIngredient, classifyRecipe, differingItemName, isBought, type ItemsById } from './makeability.ts'
+import { classifyIngredient, classifyRecipe, differingItemName, ingredientLabel, isBought, type ItemsById } from './makeability.ts'
 
 const id = (value: string) => value as core.ItemId
 
@@ -174,5 +174,25 @@ describe('differingItemName', () => {
     expect(differingItemName(ingredient({ name: 'Tom' }), named)).toBeUndefined()
     expect(differingItemName(ingredient({ name: 'Tom', itemId: id('gone') }), named)).toBeUndefined()
     expect(differingItemName(ingredient({ name: 'Tom', itemId: id('nope') }), named)).toBeUndefined()
+  })
+})
+
+describe('ingredientLabel', () => {
+  const named: ItemsById = new Map([[id('tomatoes'), { name: 'Tomatoes', state: 'enough' }]])
+
+  it('names a differently named linked Item as "Name (Item: Item name)"', () => {
+    expect(ingredientLabel(ingredient({ name: 'Tom', itemId: id('tomatoes') }), named)).toBe('Tom (Item: Tomatoes)')
+  })
+
+  it('is the trimmed name alone where the Item name differs only by case or whitespace', () => {
+    expect(ingredientLabel(ingredient({ name: ' tomatoes ', itemId: id('tomatoes') }), named)).toBe('tomatoes')
+  })
+
+  it('is the name alone for an Unlinked Ingredient', () => {
+    expect(ingredientLabel(ingredient({ name: 'Salt' }), named)).toBe('Salt')
+  })
+
+  it('trims the Ingredient name before the Item note', () => {
+    expect(ingredientLabel(ingredient({ name: 'Tom ', itemId: id('tomatoes') }), named)).toBe('Tom (Item: Tomatoes)')
   })
 })
