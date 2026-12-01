@@ -1455,4 +1455,9 @@ describe.each(['Add Ingredient', 'Add Prep Step', 'Add Step'])('RecipeEditor %s 
     expect(icon).toHaveAttribute('aria-hidden', 'true')
     expect(button.textContent).toBe(name)
   })
+
+  it('is a direct child of its editor section, where the start-alignment rule reaches it', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    expect(screen.getByRole('button', { name }).parentElement).toHaveClass('editor-section')
+  })
 })
