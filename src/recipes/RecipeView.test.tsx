@@ -195,7 +195,7 @@ describe('RecipeView sections', () => {
 
   it('lists Steps as an ordered list of plain list entries, not ListRows', () => {
     const { container } = render(
-      <RecipeView recipeId={rid} recipe={recipe({ prepSteps: ['Sift'], steps: ['Fry'], notes: 'Rest it' })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />,
+      <RecipeView recipeId={rid} recipe={recipe({ prepSteps: ['Sift'], steps: ['Fry'] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />,
     )
     expect(container.querySelectorAll('ol.step-list')).toHaveLength(2)
     expect(container.querySelector('.step-list .ui-list-row')).toBeNull()
@@ -210,7 +210,7 @@ describe('RecipeView sections', () => {
     render(
       <RecipeView
         recipeId={rid}
-        recipe={recipe({ ingredients: [{ name: 'Flour', itemId: id('flour') }], prepSteps: ['Sift'], steps: ['Fry'], notes: 'Rest it' })}
+        recipe={recipe({ ingredients: [{ name: 'Flour', itemId: id('flour') }], prepSteps: ['Sift'], steps: ['Fry'] })}
         items={items}
         itemsPort={fakeItemsPort([])}
         {...defaults}
@@ -218,12 +218,23 @@ describe('RecipeView sections', () => {
     )
     const heading = screen.getByRole('heading', { name: 'Ingredients' })
     expect(heading.tagName).toBe('H2')
-    expect(heading).toHaveClass('ui-section-heading')
-    for (const name of ['Prep Steps', 'Steps', 'Notes']) {
-      expect(screen.getByRole('heading', { name })).toHaveClass('ui-section-heading')
-    }
     expectBefore(heading, line('Flour'))
     expectBefore(heading, screen.getByRole('heading', { name: 'Prep Steps' }))
+  })
+
+  it("heads each section with the kit's SectionHeading", () => {
+    render(
+      <RecipeView
+        recipeId={rid}
+        recipe={recipe({ ingredients: [{ name: 'Flour', itemId: id('flour') }], prepSteps: ['Sift'], steps: ['Fry'], notes: 'Rest it' })}
+        items={items}
+        itemsPort={fakeItemsPort([])}
+        {...defaults}
+      />,
+    )
+    for (const name of ['Ingredients', 'Prep Steps', 'Steps', 'Notes']) {
+      expect(screen.getByRole('heading', { name })).toHaveClass('ui-section-heading')
+    }
   })
 
   it('leaves out the Ingredients section when there are none', () => {
