@@ -224,7 +224,10 @@ main.screen.sign-in .ui-button {
 .row-card-title {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-weight: 500;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
 }
 
 /* A row's Move and Remove icon buttons keep their 48px targets and sit apart so a tap lands on one of them. */
