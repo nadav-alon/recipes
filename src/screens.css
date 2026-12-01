@@ -289,6 +289,22 @@ main.screen.sign-in .ui-button {
   line-height: var(--md-sys-typescale-title-large-line-height);
 }
 
+/* The Recipe view's sections stand a spacing-6 step apart (the screen's spacing-4 gap plus spacing-2 between neighbouring sections);
+   inside a section the heading stands spacing-2 above its content. Children that are not sections keep the screen's gap. */
+.recipe-view > section + section {
+  margin-top: var(--md-sys-spacing-2);
+}
+
+.recipe-view > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+.recipe-view > section > :is(ul, p) {
+  margin: 0;
+}
+
 /* On the Recipe view the bar's title clamps to two lines (the body carries the full title) and keeps spacing-2 above its first line.
    Back and Edit stay centred on the bar's top row of 64dp rather than on a bar the title has made taller. */
 .shell-top-bar:has(+ .recipe-view) {

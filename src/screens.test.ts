@@ -313,3 +313,18 @@ describe('stacked alert banners', () => {
     expect(/\.held-save\s*\{[^}]*display:\s*contents/.test(css)).toBe(true)
   })
 })
+
+describe('Recipe view section spacing', () => {
+  it('stands each section heading 8px above its content, with no browser margin on the list or paragraph under it', () => {
+    const section = rule('\\.recipe-view > section')
+    expect(section).toMatch(/display:\s*flex/)
+    expect(section).toMatch(/flex-direction:\s*column/)
+    expect(section).toMatch(/gap:\s*var\(--md-sys-spacing-2\)/)
+    expect(rule('\\.recipe-view > section > :is\\(ul, p\\)')).toMatch(/margin:\s*0/)
+  })
+
+  it('stands the sections 24px apart', () => {
+    expect(rule('\\.recipe-view > section \\+ section')).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+    expect(rule('\\.recipe-view')).not.toMatch(/gap:/)
+  })
+})
