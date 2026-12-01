@@ -393,6 +393,7 @@ describe('HomeScreen search', () => {
     fireEvent.input(search(), { target: { value: 'lett' } })
     expect(screen.queryByText('No Recipe in this section matches.')).toBeNull()
     expect(screen.queryByText('Nothing is makeable from what is at home right now.')).toBeNull()
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Almost makeable'])
+    expect(section('Almost makeable').getByRole('link', { name: /Salad/ })).toBeInTheDocument()
   })
 })

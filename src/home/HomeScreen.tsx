@@ -72,14 +72,23 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
           <p role="status">No Recipe matches “{query.trim()}”.</p>
         ) : (
           <>
-            <Section title="Makeable" list={sections.makeable} empty="Nothing is makeable from what is at home right now." searching={searching} />
+            <Section
+              title="Makeable"
+              list={sections.makeable}
+              empty={searching ? null : 'Nothing is makeable from what is at home right now.'}
+            />
             <Section
               title="Almost makeable"
               list={sections.almostMakeable}
-              empty="No Recipe is only one or two Ingredients short." searching={searching}
+              empty={searching ? null : 'No Recipe is only one or two Ingredients short.'}
               missingItems={items}
             />
-            <Section title="Other Recipes" list={sections.other} empty="No other Recipes." searching={searching} missingItems={items} />
+            <Section
+              title="Other Recipes"
+              list={sections.other}
+              empty={searching ? null : 'No other Recipes.'}
+              missingItems={items}
+            />
           </>
         )}
       </main>
@@ -90,16 +99,14 @@ export function HomeScreen({ recipeStore, itemsPort }: HomeScreenProps) {
 interface SectionProps {
   title: string
   list: ClassifiedEntry[]
-  /** What the section says when `list` is empty and no search is active. */
-  empty: string
-  /** While searching, a section with nothing to show is left out entirely. */
-  searching: boolean
+  /** What the section says when `list` is empty; `null` leaves an empty section out entirely. */
+  empty: string | null
   /** Present on the sections that list what is Missing; the Items name what each Missing Ingredient is linked to. */
   missingItems?: ItemsById
 }
 
-function Section({ title, list, empty, searching, missingItems }: SectionProps) {
-  if (searching && list.length === 0) return null
+function Section({ title, list, empty, missingItems }: SectionProps) {
+  if (empty === null && list.length === 0) return null
   const headingId = `home-${title.replace(/ /g, '-')}`
   return (
     <section aria-labelledby={headingId}>
