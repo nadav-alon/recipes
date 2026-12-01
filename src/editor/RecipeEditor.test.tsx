@@ -488,6 +488,12 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' })).toHaveTextContent(/^Choose Item$/)
   })
 
+  it('puts Unlink beside the linked line', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    const line = screen.getByText(/^Linked to/).parentElement
+    expect(line).toContainElement(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
+  })
+
   it('unlinks an Ingredient, keeping the rest of the line', async () => {
     const store = fakeRecipeStore([entry])
     const onSaved = vi.fn()

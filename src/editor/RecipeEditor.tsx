@@ -321,22 +321,24 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
         value={ingredient.prepNote}
         onInput={(e) => onChange({ prepNote: e.currentTarget.value })}
       />
-      {link.kind === 'soft-deleted' && (
-        <p>
-          {row} is linked to {link.item ? `${link.item.name}, ` : ''}an Item the Catalogue has soft-deleted. Pick another
-          Item to relink it.
-        </p>
-      )}
-      {link.kind === 'unchecked' && <p>{row} is linked to an Item, but the Items have not loaded to check it.</p>}
-      {link.kind === 'live' && (
-        <p>
-          Linked to {link.item.name} ({link.item.state})
-        </p>
-      )}
       {ingredient.link.kind === 'linked' && (
-        <Button variant="text" aria-label={`Unlink ${row}`} onClick={() => onChange({ link: UNLINKED })}>
-          Unlink
-        </Button>
+        <div class="linked-line">
+          {link.kind === 'soft-deleted' && (
+            <p>
+              {row} is linked to {link.item ? `${link.item.name}, ` : ''}an Item the Catalogue has soft-deleted. Pick another
+              Item to relink it.
+            </p>
+          )}
+          {link.kind === 'unchecked' && <p>{row} is linked to an Item, but the Items have not loaded to check it.</p>}
+          {link.kind === 'live' && (
+            <p>
+              Linked to {link.item.name} ({link.item.state})
+            </p>
+          )}
+          <Button variant="text" aria-label={`Unlink ${row}`} onClick={() => onChange({ link: UNLINKED })}>
+            Unlink
+          </Button>
+        </div>
       )}
       {ingredient.link.kind === 'unlinked' && handOff !== undefined && (
         <div class="catalogue-hand-off">
