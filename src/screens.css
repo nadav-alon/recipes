@@ -22,6 +22,16 @@
   overflow-wrap: anywhere;
 }
 
+/* From 600px the column starts where the top app bar's title does (household-ui's --shell-column-start, 16dp before the title so the
+   column's own padding puts the content on it) instead of centring under a full-width bar. It may not outgrow the room right of its start. */
+@media (min-width: 600px) {
+  .screen,
+  .recipe-messages {
+    width: calc(100% - var(--shell-column-start));
+    margin-inline: var(--shell-column-start) auto;
+  }
+}
+
 /* A column of controls inside a card, which pads itself. */
 .stack {
   display: flex;

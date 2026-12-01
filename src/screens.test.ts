@@ -28,6 +28,18 @@ describe('screen layout', () => {
   })
 })
 
+describe('screen column on desktop', () => {
+  const wide = /@media \(min-width: 600px\)\s*\{[^@]*?\.screen,\s*\.recipe-messages\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+
+  it('starts at the bar title from 600px, for the screen and the messages above the editor alike', () => {
+    expect(wide).toMatch(/margin-inline:\s*var\(--shell-column-start\)\s+auto/)
+  })
+
+  it('never outgrows the room right of its start', () => {
+    expect(wide).toMatch(/width:\s*calc\(100%\s*-\s*var\(--shell-column-start\)\)/)
+  })
+})
+
 describe('pre-Household cards', () => {
   it('wrap long text so a 360px screen does not scroll sideways', () => {
     expect(rule('\\.ui-centred-card')).toMatch(/overflow-wrap:\s*anywhere/)
