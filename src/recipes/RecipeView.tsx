@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -148,7 +148,7 @@ function IngredientLine({
   bought: boolean
   busy: boolean
   onActuallyOut: (marking: MarkedOut) => void
-  /** Puts an Out Item back to `enough`. */
+  /** Puts an Out Item back to the State it had before it was marked out here, or `enough` when that is not known. */
   onNotOut: (marking: ItemMarking) => void
 }) {
   const status = classifyIngredient(ingredient, items, bought)
@@ -227,18 +227,33 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       .finally(() => setWantedPending(false))
   }
 
+  // What each Item was marked out as in this view, while it stays out. `seenOut` is set once `items` has shown the
+  // Item out; after that, any other State drops the entry, so a later out from elsewhere is not "restored" from it.
+  const markedOut = useRef<Map<core.ItemId, { marking: MarkedOut; seenOut: boolean }>>(new Map())
+
+  useEffect(() => {
+    for (const [itemId, entry] of markedOut.current) {
+      if (items.get(itemId)?.state === 'out') entry.seenOut = true
+      else if (entry.seenOut) markedOut.current.delete(itemId)
+    }
+  }, [items])
+
   const markOut = (marking: MarkedOut) =>
-    setItemState(marking.itemId, 'out', () =>
+    setItemState(marking.itemId, 'out', () => {
+      markedOut.current.set(marking.itemId, { marking, seenOut: false })
       showSnackbar({
         text: `${marking.ingredientName} marked as out`,
         // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
         action: { label: 'Undo', onAction: () => undoMarkedOut(itemsPort, marking) },
-      }),
-    )
+      })
+    })
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
   const markNotOut = (marking: ItemMarking) =>
-    setItemState(marking.itemId, 'enough', () => showSnackbar({ text: `${marking.ingredientName} marked as not out` }))
+    setItemState(marking.itemId, markedOut.current.get(marking.itemId)?.marking.previous ?? 'enough', () => {
+      markedOut.current.delete(marking.itemId)
+      showSnackbar({ text: `${marking.ingredientName} marked as not out` })
+    })
 
   return (
     <TopAppBar title={recipe.title}>

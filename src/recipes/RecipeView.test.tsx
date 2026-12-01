@@ -367,6 +367,24 @@ describe('RecipeView actually out', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
   })
 
+  it('restores Running low when "Not out" follows "Actually out" on a Running low Item', async () => {
+    const port = fakeItemsPort([watched('running low')])
+    renderWith(port, flour)
+    await click(actuallyOut())
+    await click(notOut())
+    expect(port.stateHistory(id('flour'))).toEqual(['out', 'running low'])
+  })
+
+  it('falls back to enough when the Item was set elsewhere and marked out again after "Actually out" here', async () => {
+    const port = fakeItemsPort([watched('running low')])
+    renderWith(port, flour)
+    await click(actuallyOut())
+    await act(() => port.setItemState(id('flour'), 'enough'))
+    await act(() => port.setItemState(id('flour'), 'out'))
+    await click(notOut())
+    expect(port.stateHistory(id('flour'))).toEqual(['out', 'enough', 'out', 'enough'])
+  })
+
   it('offers "Not out" after the Item is marked out here', async () => {
     renderWith(fakeItemsPort([watched('enough')]), flour)
     await click(actuallyOut())
