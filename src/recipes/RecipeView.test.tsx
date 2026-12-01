@@ -457,15 +457,22 @@ describe('RecipeView actually out', () => {
     port.setItemState = () => Promise.reject(new Error('denied'))
     await click(notOut())
     expect(await screen.findByRole('alert')).toHaveTextContent('denied')
-    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as out(Undo)?$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as out(Undo)?$/)
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  })
+
+  it('names the Item, not the Ingredient, in the "marked as out" snackbar', async () => {
+    const port = fakeItemsPort([watched('enough', 'pasta')])
+    renderWith(port, { name: 'Spaghetti', itemId: id('pasta') })
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as out' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
   })
 
   it('restores the previous State on Undo', async () => {
     const port = fakeItemsPort([watched('running low')])
     renderWith(port, flour)
     await click(actuallyOut())
-    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as out(Undo)?$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as out(Undo)?$/)
     await click(screen.getByRole('button', { name: 'Undo' }))
     expect(port.stateHistory(id('flour'))).toEqual(['out', 'running low'])
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
@@ -476,7 +483,7 @@ describe('RecipeView actually out', () => {
     renderWith(port, flour, { name: 'Milk', itemId: id('milk') })
     await click(actuallyOut('Flour'))
     await click(actuallyOut('Milk'))
-    expect(screen.getByRole('status')).toHaveTextContent(/^Milk marked as out(Undo)?$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^milk marked as out(Undo)?$/)
     await click(screen.getByRole('button', { name: 'Undo' }))
     expect(port.stateHistory(id('milk'))).toEqual(['out', 'running low'])
     expect(port.stateHistory(id('flour'))).toEqual(['out'])

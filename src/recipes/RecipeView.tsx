@@ -39,7 +39,10 @@ interface ItemMarking {
 }
 
 /** What "actually out" changed, so Undo can put the Item back. */
-interface MarkedOut extends ItemMarking {
+interface MarkedOut {
+  /** The name of the Item that went out, which the snackbar names rather than the Ingredient. */
+  itemName: string
+  itemId: core.ItemId
   previous: core.State
 }
 
@@ -166,7 +169,7 @@ function IngredientLine({
   const offersHandOff = itemId === undefined && status.kind !== 'assumed' && catalogueHref !== undefined
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
-      itemAction('out', 'Actually out', () => onActuallyOut({ ingredientName: ingredient.name, itemId, previous: item.state }))
+      itemAction('out', 'Actually out', () => onActuallyOut({ itemName: item.name, itemId, previous: item.state }))
     ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined ? (
       itemAction('not out', 'Not out', () => onNotOut({ ingredientName: ingredient.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (
@@ -242,7 +245,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
     setItemState(marking.itemId, 'out', () => {
       markedOut.current.set(marking.itemId, { marking, seenOut: false })
       showSnackbar({
-        text: `${marking.ingredientName} marked as out`,
+        text: `${marking.itemName} marked as out`,
         // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
         action: { label: 'Undo', onAction: () => undoMarkedOut(itemsPort, marking) },
       })
