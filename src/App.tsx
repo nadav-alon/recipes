@@ -107,7 +107,7 @@ export function App({ recipeStore, itemsPort }: AppProps) {
 
   return (
     <>
-      {!online && <AlertBanner message={OFFLINE_MESSAGE} />}
+      {!online && <AlertBanner message={OFFLINE_MESSAGE} tone="advisory" />}
       {shown.length > 0 && (
         <HeldSavesNotice
           held={shown}

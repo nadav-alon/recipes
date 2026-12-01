@@ -237,6 +237,7 @@ describe('HomeScreen', () => {
     await act(() => recipeStore.failWatches(new Error('permission-denied')))
     expect(screen.getByRole('alert')).toHaveTextContent('The Recipes could not be loaded.')
     expectAlertBanner(screen.getByRole('alert'))
+    expect(screen.getByRole('alert')).toHaveClass('ui-alert-banner--urgent')
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('alert'))
     expect(screen.getByRole('main')).toHaveClass('screen')
     expect(within(screen.getByRole('banner')).getByRole('heading', { name: 'Recipes' })).toBeInTheDocument()

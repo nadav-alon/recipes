@@ -43,6 +43,7 @@ describe('PlatformGuard', () => {
     vi.stubGlobal('location', { ...window.location, assign })
     render(<PlatformGuard db={db} />)
     expectAlertBanner(await screen.findByRole('alert'))
+    expect(screen.getByRole('alert')).toHaveClass('ui-alert-banner--urgent')
     fireEvent.click(screen.getByRole('button', { name: 'Setup guide' }))
     expect(assign).toHaveBeenCalledWith(HOUSEHOLD_SETUP_DOC_URL)
     expect(screen.queryByRole('link')).toBeNull()
@@ -60,6 +61,7 @@ describe('PlatformGuard when the read fails', () => {
     mocks.fail = true
     render(<PlatformGuard db={db} />)
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't check your platform version/i)
+    expect(screen.getByRole('alert')).toHaveClass('ui-alert-banner--urgent')
   })
 })
 

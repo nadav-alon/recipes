@@ -851,7 +851,9 @@ describe('App offline banner', () => {
         <App recipeStore={store()} itemsPort={fakeItemsPort([])} />
       </ConnectivityProvider>,
     )
-    expectAlertBanner(screen.getByText(OFFLINE).closest('.ui-alert-banner') as HTMLElement)
+    const banner = screen.getByText(OFFLINE).closest('.ui-alert-banner') as HTMLElement
+    expectAlertBanner(banner)
+    expect(banner).toHaveClass('ui-alert-banner--advisory')
     act(() => connectivity.set(true))
     expect(screen.queryByText(OFFLINE)).not.toBeInTheDocument()
     act(() => connectivity.set(false))
