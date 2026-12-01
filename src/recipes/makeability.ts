@@ -91,3 +91,12 @@ export function differingItemName(ingredient: recipes.Ingredient, items: ItemsBy
   const itemName = item.name.trim()
   return itemName.toLowerCase() === ingredient.name.trim().toLowerCase() ? undefined : itemName
 }
+
+/**
+ * How a screen names an Ingredient: its own name, followed by "(Item: …)" when it is linked to an
+ * Item the Catalogue names differently. One convention for every screen that shows a linked Item.
+ */
+export function ingredientLabel(ingredient: recipes.Ingredient, items: ItemsById): string {
+  const itemName = differingItemName(ingredient, items)
+  return itemName === undefined ? ingredient.name : `${ingredient.name} (Item: ${itemName})`
+}
