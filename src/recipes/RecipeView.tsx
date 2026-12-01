@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import type { RefObject } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -7,6 +8,8 @@ import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
+import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
+import { useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -32,18 +35,15 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The Ingredient a tap was made on, and the Item behind it. */
+/** The Item a "Not out" tap marks, named in its snackbar. */
 interface ItemMarking {
-  /** The name of the Ingredient that was marked; the Item is what changes State. */
-  ingredientName: string
+  /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
+  itemName: string
   itemId: core.ItemId
 }
 
 /** What "actually out" changed, so Undo can put the Item back. */
-interface MarkedOut {
-  /** The name of the Item that went out, which the snackbar names rather than the Ingredient. */
-  itemName: string
-  itemId: core.ItemId
+interface MarkedOut extends ItemMarking {
   previous: core.State
 }
 
@@ -101,7 +101,7 @@ function flag(status: IngredientStatus): Flag | null {
   }
 }
 
-/** How each unit is written after a quantity other than 1; abbreviations stay as they are. */
+/** How each unit is written when `unitText` calls for the plural; abbreviations stay as they are. */
 const PLURAL_UNIT: Record<recipes.IngredientUnit, string> = {
   g: 'g',
   kg: 'kg',
@@ -113,10 +113,10 @@ const PLURAL_UNIT: Record<recipes.IngredientUnit, string> = {
   piece: 'pieces',
 }
 
-/** The unit as written after `quantity`: plural unless the quantity is exactly 1; nothing without a quantity or a unit. */
+/** The unit as written after `quantity`: singular for a quantity above 0 up to and including 1, plural otherwise; nothing without a quantity or a unit. */
 function unitText(unit: recipes.IngredientUnit | undefined, quantity: number | undefined): string | undefined {
   if (unit === undefined || quantity === undefined) return undefined
-  return quantity === 1 ? unit : PLURAL_UNIT[unit]
+  return quantity > 0 && quantity <= 1 ? unit : PLURAL_UNIT[unit]
 }
 
 /** The fraction characters a quantity's fractional part is written as. */
@@ -197,8 +197,8 @@ function IngredientLine({
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
       itemAction('out', 'Actually out', () => onActuallyOut({ itemName: item.name, itemId, previous: item.state }))
-    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined ? (
-      itemAction('not out', 'Not out', () => onNotOut({ ingredientName: ingredient.name, itemId }))
+    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
+      itemAction('not out', 'Not out', () => onNotOut({ itemName: item.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add to Catalogue
@@ -220,6 +220,32 @@ function IngredientLine({
       }
     />
   )
+}
+
+/** The app bar's title element, found from the article that follows the bar. Kept beside the `.recipe-view` clamp in screens.css, which relies on the same two facts. */
+function barTitleOf(article: HTMLElement | null): HTMLElement | null {
+  return article?.previousElementSibling?.querySelector<HTMLElement>('.shell-top-bar__title') ?? null
+}
+
+/** Whether the app bar's title is cut short, so the body has to carry the whole of it. Re-measured when the bar resizes or the fonts load. */
+function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): boolean {
+  const [clamped, setClamped] = useState(false)
+  useLayoutEffect(() => {
+    const barTitle = barTitleOf(articleRef.current)
+    if (!barTitle) return
+    const measure = () => setClamped(barTitle.scrollHeight > barTitle.clientHeight)
+    measure()
+    window.addEventListener('resize', measure)
+    // A late font swap can rewrap the title without resizing its clamped box.
+    void document.fonts?.ready.then(measure)
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    observer?.observe(barTitle)
+    return () => {
+      window.removeEventListener('resize', measure)
+      observer?.disconnect()
+    }
+  }, [articleRef, title])
+  return clamped
 }
 
 export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSetWanted }: RecipeViewProps) {
@@ -247,6 +273,8 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       })
   }
 
+  const online = useOnline()
+  const offlineNoteId = useUniqueId()
   const [wantedPending, setWantedPending] = useState(false)
   const toggleWanted = () => {
     if (wantedPending) return
@@ -282,17 +310,22 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
   const markNotOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, markedOut.current.get(marking.itemId)?.marking.previous ?? 'enough', () => {
       markedOut.current.delete(marking.itemId)
-      showSnackbar({ text: `${marking.ingredientName} marked as not out` })
+      showSnackbar({ text: `${marking.itemName} marked as not out` })
     })
+
+  const articleRef = useRef<HTMLElement | null>(null)
+  const titleClamped = useBarTitleClamped(articleRef, recipe.title)
 
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
     <TopAppBar title={recipe.title}>
-      <article class="screen recipe-view">
-        <p class="recipe-title" aria-hidden="true">
-          {recipe.title}
-        </p>
+      <article class="screen recipe-view" ref={articleRef}>
+        {titleClamped && (
+          <p class="recipe-title" aria-hidden="true">
+            {recipe.title}
+          </p>
+        )}
         <BackButton fallback={HOME_HREF} />
         <TopAppBarActions>
           <Button variant="text" onClick={() => navigate(editHref)}>
@@ -300,7 +333,18 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
           </Button>
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
-        <Switch label="Want to make" checked={isWanted(recipe)} disabled={wantedPending} onChange={toggleWanted} />
+        <Switch
+          label="Want to make"
+          checked={isWanted(recipe)}
+          disabled={wantedPending || !online}
+          aria-describedby={online ? undefined : offlineNoteId}
+          onChange={toggleWanted}
+        />
+        {!online && (
+          <p id={offlineNoteId} class="wanted-offline-note">
+            Needs a connection
+          </p>
+        )}
         {recipe.servings !== undefined && <p>Servings: {recipe.servings}</p>}
         {recipe.sourceUrl !== undefined && (
           <p>

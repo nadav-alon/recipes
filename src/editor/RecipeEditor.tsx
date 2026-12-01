@@ -423,8 +423,9 @@ interface ItemPickerProps {
 
 /**
  * A dialog that searches the live Items by name, showing each one's State, and offers each match to link to; it opens
- * with the search filled in with the Ingredient's name (empty, so listing nothing, when it has none) and closes once an
- * Item is picked. When nothing matches it says so and offers the Catalogue hand-off, or says to save the Recipe first.
+ * with the search filled in with the Ingredient's name (an empty search lists every pickable Item) and closes once an
+ * Item is picked. When a query matches nothing it says so above the full list and offers the Catalogue hand-off, or says
+ * to save the Recipe first.
  */
 function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerProps) {
   const [open, setOpen] = useState(false)
@@ -435,10 +436,10 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
     if (open) document.getElementById(searchId)?.focus()
   }, [open, searchId])
   const needle = query.trim().toLowerCase()
-  const matches =
-    needle === ''
-      ? []
-      : items.filter((item) => !item.deleted && item.id !== linked && item.name.toLowerCase().includes(needle))
+  const pickable = items.filter((item) => !item.deleted && item.id !== linked)
+  const matches = pickable.filter((item) => item.name.toLowerCase().includes(needle))
+  // With nothing matching, the full list stays under the message so the picker is never a dead end.
+  const listed = matches.length === 0 ? pickable : matches
   const close = () => {
     setOpen(false)
     setQuery('')
@@ -472,7 +473,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
           </p>
         )}
         <ul>
-          {matches.map((item) => (
+          {listed.map((item) => (
             <ListRow
               key={item.id}
               headline={item.name}

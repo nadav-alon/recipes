@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { recipes, type core } from 'data-platform'
-import { fakeItemsPort, type FakeItemsPort } from '../items/fake-items-port.ts'
+import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
+import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
+import { fakeItemsPort,type FakeItemsPort } from '../items/fake-items-port.ts'
 import type { WatchedItem } from '../items/items-port.ts'
 import { addToCatalogueHref } from '../routes.ts'
 import { RecipeView } from './RecipeView.tsx'
@@ -58,16 +60,16 @@ describe('RecipeView ingredients', () => {
   it.each([
     [3, 'piece', '3 pieces'],
     [2, 'cup', '2 cups'],
-    [0.5, 'cup', '½ cups'],
+    [0.5, 'cup', '½ cup'],
     [1.5, 'cup', '1½ cups'],
-    [0.55, 'cup', '0.55 cups'],
-    [0.25, 'cup', '¼ cups'],
-    [0.125, 'cup', '⅛ cups'],
+    [0.55, 'cup', '0.55 cup'],
+    [0.25, 'cup', '¼ cup'],
+    [0.125, 'cup', '⅛ cup'],
     [1.875, 'cup', '1⅞ cups'],
-    [0.75, 'cup', '¾ cups'],
-    [0.375, 'cup', '⅜ cups'],
+    [0.75, 'cup', '¾ cup'],
+    [0.375, 'cup', '⅜ cup'],
     [2.625, 'cup', '2⅝ cups'],
-    [1 / 3, 'cup', '⅓ cups'],
+    [1 / 3, 'cup', '⅓ cup'],
     [2 + 2 / 3, 'cup', '2⅔ cups'],
     [1, 'piece', '1 piece'],
     [1, 'cup', '1 cup'],
@@ -405,7 +407,13 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['enough'])
     expect(noNotOut()).toBeNull()
     expect(actuallyOut()).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as not out$/)
+  })
+
+  it('names the Item, not the Ingredient, in the "marked as not out" message', async () => {
+    renderWith(fakeItemsPort([watched('out', 'pasta')]), { name: 'Spaghetti', itemId: id('pasta') })
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as not out' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as not out$/)
   })
 
   it('restores Running low when "Not out" follows "Actually out" on a Running low Item', async () => {
@@ -514,12 +522,13 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out'])
   })
 
-  it('replaces the "marked as out" Undo with a "marked as not out" message once the Item is not out', async () => {
-    const port = fakeItemsPort([watched('enough')])
-    renderWith(port, flour)
-    await click(actuallyOut())
-    await click(notOut())
-    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
+  it('replaces the "marked as out" Undo with a "marked as not out" message naming the Item once it is not out', async () => {
+    const port = fakeItemsPort([watched('enough', 'pasta')])
+    renderWith(port, { name: 'Spaghetti', itemId: id('pasta') })
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as out' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as not out' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as not out$/)
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
   })
 
@@ -596,14 +605,52 @@ describe('RecipeView top app bar', () => {
     expect(bar.getByRole('button', { name: 'Back' })).toBeInTheDocument()
   })
 
-  it('shows the full title in the body while the bar is the one heading for it', () => {
+  describe('the title in the body', () => {
     const title = 'A very long pancake recipe with buttermilk, blueberries and a drizzle of maple syrup'
-    render(<RecipeView recipeId={rid} recipe={recipe({ title })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
-    expect(screen.getAllByRole('heading', { name: title })).toHaveLength(1)
-    const bodyCopy = screen.getAllByText(title).find((copy) => !screen.getByRole('banner').contains(copy))
-    expect(bodyCopy).toBeDefined()
-    if (!bodyCopy) return
-    expect(bodyCopy.closest('[aria-hidden="true"]')).not.toBeNull()
+    const proto = HTMLElement.prototype as unknown as Record<string, unknown>
+    const originals = {
+      scrollHeight: Object.getOwnPropertyDescriptor(proto, 'scrollHeight'),
+      clientHeight: Object.getOwnPropertyDescriptor(proto, 'clientHeight'),
+    }
+    afterEach(() => {
+      for (const [key, original] of Object.entries(originals)) {
+        if (original) Object.defineProperty(proto, key, original)
+        else delete proto[key]
+      }
+    })
+    function barTitleHeights(scrollHeight: number, clientHeight: number) {
+      // Only the bar's title reports the stubbed heights; every other element keeps jsdom's 0.
+      const stub = (value: number) => ({
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('shell-top-bar__title') ? value : 0
+        },
+      })
+      Object.defineProperty(proto, 'scrollHeight', stub(scrollHeight))
+      Object.defineProperty(proto, 'clientHeight', stub(clientHeight))
+    }
+    function renderTitled() {
+      render(<RecipeView recipeId={rid} recipe={recipe({ title })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    }
+
+    it('is left out when the bar shows the whole title', () => {
+      barTitleHeights(40, 40)
+      renderTitled()
+      expect(screen.getAllByText(title)).toHaveLength(1)
+      expect(screen.getByRole('banner')).toContainElement(screen.getByText(title))
+    })
+
+    it('shows whole, hidden from assistive technology, when the bar truncates it', async () => {
+      barTitleHeights(120, 48)
+      renderTitled()
+      expect(screen.getAllByRole('heading', { name: title })).toHaveLength(1)
+      const bodyCopy = await waitFor(() => {
+        const copy = screen.getAllByText(title).find((candidate) => !screen.getByRole('banner').contains(candidate))
+        expect(copy).toBeDefined()
+        return copy
+      })
+      expect(bodyCopy?.closest('[aria-hidden="true"]')).not.toBeNull()
+    })
   })
 })
 
@@ -706,5 +753,24 @@ describe('RecipeView Want to make', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
     expectAlertBanner(await screen.findByRole('alert'), 'urgent')
     expect(screen.getByRole('alert')).toHaveTextContent('permission-denied')
+  })
+
+  it('disables the switch offline with "Needs a connection", and works again once back online', () => {
+    const calls: boolean[] = []
+    const source = fakeConnectivity(false)
+    render(
+      <ConnectivityProvider source={source}>
+        <RecipeView recipeId={rid} recipe={recipe({})} items={items} itemsPort={fakeItemsPort([])} {...defaults} onSetWanted={async (w) => void calls.push(w)} />
+      </ConnectivityProvider>,
+    )
+    const toggle = screen.getByRole('switch', { name: 'Want to make' })
+    expect(toggle).toBeDisabled()
+    expect(toggle).toHaveAccessibleDescription('Needs a connection')
+    act(() => source.set(true))
+    expect(toggle).not.toBeDisabled()
+    expect(toggle).not.toHaveAccessibleDescription()
+    expect(screen.queryByText('Needs a connection')).toBeNull()
+    fireEvent.click(toggle)
+    expect(calls).toEqual([true])
   })
 })

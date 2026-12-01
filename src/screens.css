@@ -168,10 +168,9 @@ textarea {
   margin: 0;
 }
 
-/* A link themed as a text action drops the underline a button does not have and keeps the 48px target a button has: the Catalogue hand-off (the picker's and the Recipe view's are the same link) and the Recipe's Source. */
+/* A link themed as a text action drops the underline a button does not have and leaves its 48px target to the kit's `.ui-button`: the Catalogue hand-off (the picker's and the Recipe view's are the same link) and the Recipe's Source. */
 .catalogue-hand-off-link,
 .source-link {
-  min-height: 3rem;
   text-decoration: none;
 }
 
@@ -326,7 +325,7 @@ main.screen.sign-in {
   margin: 0;
 }
 
-/* On the Recipe view the bar's title clamps to two lines (the body carries the full title) and keeps spacing-2 above its first line.
+/* On the Recipe view the bar's title clamps to two lines (the body carries the full title when the bar truncates it) and keeps spacing-2 above its first line.
    Back and Edit stay centred on the bar's top row of 64dp rather than on a bar the title has made taller. */
 .shell-top-bar:has(+ .recipe-view) {
   & .shell-top-bar__title {
@@ -355,4 +354,8 @@ main.screen.sign-in {
 /* The wrapper adds no box of its own, so the banner inside keeps its layout. */
 .held-save {
   display: contents;
+}
+
+.wanted-offline-note {
+  color: var(--md-sys-color-on-surface-variant);
 }
