@@ -32,7 +32,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The Ingredient a tap was made on, and the Item behind it. */
+/** The Item a "Not out" tap marks, named in its snackbar. */
 interface ItemMarking {
   /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
   itemName: string
@@ -40,10 +40,7 @@ interface ItemMarking {
 }
 
 /** What "actually out" changed, so Undo can put the Item back. */
-interface MarkedOut {
-  /** The name of the Item that went out, which the snackbar names rather than the Ingredient. */
-  itemName: string
-  itemId: core.ItemId
+interface MarkedOut extends ItemMarking {
   previous: core.State
 }
 
