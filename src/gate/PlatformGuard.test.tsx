@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Firestore } from 'firebase/firestore'
 
 const mocks = vi.hoisted(() => ({ data: undefined as unknown, fail: false }))
@@ -22,6 +22,11 @@ const OUTDATED_MESSAGE = /This Household's data setup is out of date\. Some thin
 beforeEach(() => {
   mocks.data = undefined
   mocks.fail = false
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('PlatformGuard', () => {
@@ -47,9 +52,7 @@ describe('PlatformGuard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Setup guide' }))
     expect(open).toHaveBeenCalledWith(HOUSEHOLD_SETUP_DOC_URL, '_blank', 'noopener,noreferrer')
     expect(assign).not.toHaveBeenCalled()
-    open.mockRestore()
     expect(screen.queryByRole('link')).toBeNull()
-    vi.unstubAllGlobals()
   })
 
   it('shows the banner when nothing has deployed meta/platform', async () => {
