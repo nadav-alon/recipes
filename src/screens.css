@@ -306,3 +306,11 @@ main.screen.sign-in .ui-button {
     min-height: 4rem;
   }
 }
+
+/* Banners stacked one after another stand a spacing step apart; a held-save banner sits in a `display: contents` wrapper, so the wrapper's neighbour counts too. */
+.ui-alert-banner + .ui-alert-banner,
+.ui-alert-banner + div > .ui-alert-banner,
+div:has(> .ui-alert-banner) + .ui-alert-banner,
+div:has(> .ui-alert-banner) + div > .ui-alert-banner {
+  margin-top: var(--md-sys-spacing-2);
+}

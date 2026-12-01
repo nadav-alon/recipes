@@ -292,3 +292,14 @@ describe('Stacked row trailing slot', () => {
     expect(listRowCss.replace(block, '')).not.toMatch(stackRule)
   })
 })
+
+describe('stacked alert banners', () => {
+  it('stand one 8dp spacing step apart', () => {
+    const stacked = /\.ui-alert-banner \+ \.ui-alert-banner[^{]*\{[^}]*\}/.exec(css)?.[0] ?? ''
+    expect(stacked).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+  })
+
+  it('counts a held-save banner in its display: contents wrapper', () => {
+    expect(css).toMatch(/\.ui-alert-banner \+ div > \.ui-alert-banner/)
+  })
+})
