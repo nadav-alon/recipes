@@ -58,7 +58,9 @@ describe('RecipeView ingredients', () => {
   it.each([
     [3, 'piece', '3 pieces'],
     [2, 'cup', '2 cups'],
-    [0.5, 'cup', '0.5 cups'],
+    [0.5, 'cup', '½ cups'],
+    [1.5, 'cup', '1½ cups'],
+    [0.55, 'cup', '0.55 cups'],
     [1, 'piece', '1 piece'],
     [1, 'cup', '1 cup'],
     [500, 'g', '500 g'],
