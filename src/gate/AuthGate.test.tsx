@@ -149,6 +149,15 @@ describe('AuthGate first membership check', () => {
     expect(screen.queryByRole('progressbar', { name: 'Checking your Household' })).toBeNull()
   })
 
+  it('shows the app bar above the Loading progress before anyone is known to be signed in', () => {
+    renderGate()
+    const banner = screen.getByRole('banner')
+    expect(within(banner).getByRole('heading', { name: 'Recipes' })).toBeInTheDocument()
+    const main = screen.getByRole('main')
+    expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(main).getByRole('progressbar', { name: 'Loading' })).toBeInTheDocument()
+  })
+
   it('shows the progressbar, not the Sign in screen, while the check after signing in is pending', async () => {
     renderGate()
     mocks.listener!(null)
