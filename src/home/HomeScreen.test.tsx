@@ -131,6 +131,13 @@ describe('HomeScreen', () => {
     expect(within(row('Zucchini')).queryByText('Want to make')).toBeNull()
   })
 
+  it("heads each section with the kit's SectionHeading", () => {
+    render(<HomeScreen recipeStore={store()} itemsPort={itemsPort()} />)
+    for (const name of ['Makeable', 'Almost makeable', 'Other Recipes']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toHaveClass('ui-section-heading')
+    }
+  })
+
   it('shows Makeable, then Almost makeable with what is Missing, then every other Recipe', () => {
     render(<HomeScreen recipeStore={store()} itemsPort={itemsPort()} />)
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([

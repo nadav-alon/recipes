@@ -4,6 +4,7 @@ import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
 import type { ItemsPort } from '../items/items-port.ts'
@@ -316,7 +317,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
         )}
         {recipe.ingredients.length > 0 && (
           <section>
-            <h2>Ingredients</h2>
+            <SectionHeading level={2}>Ingredients</SectionHeading>
             <ul>
               {recipe.ingredients.map((ingredient, index) => (
                 <IngredientLine
@@ -335,19 +336,19 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
         )}
         {recipe.prepSteps.length > 0 && (
           <section>
-            <h2>Prep Steps</h2>
+            <SectionHeading level={2}>Prep Steps</SectionHeading>
             <StepList steps={recipe.prepSteps} />
           </section>
         )}
         {recipe.steps.length > 0 && (
           <section>
-            <h2>Steps</h2>
+            <SectionHeading level={2}>Steps</SectionHeading>
             <StepList steps={recipe.steps} />
           </section>
         )}
         {recipe.notes !== undefined && (
           <section>
-            <h2>Notes</h2>
+            <SectionHeading level={2}>Notes</SectionHeading>
             <p>{recipe.notes}</p>
           </section>
         )}

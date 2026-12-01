@@ -222,6 +222,21 @@ describe('RecipeView sections', () => {
     expectBefore(heading, screen.getByRole('heading', { name: 'Prep Steps' }))
   })
 
+  it("heads each section with the kit's SectionHeading", () => {
+    render(
+      <RecipeView
+        recipeId={rid}
+        recipe={recipe({ ingredients: [{ name: 'Flour', itemId: id('flour') }], prepSteps: ['Sift'], steps: ['Fry'], notes: 'Rest it' })}
+        items={items}
+        itemsPort={fakeItemsPort([])}
+        {...defaults}
+      />,
+    )
+    for (const name of ['Ingredients', 'Prep Steps', 'Steps', 'Notes']) {
+      expect(screen.getByRole('heading', { name })).toHaveClass('ui-section-heading')
+    }
+  })
+
   it('leaves out the Ingredients section when there are none', () => {
     render(<RecipeView recipeId={rid} recipe={recipe({ steps: ['Fry'] })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
     expect(screen.queryByRole('heading', { name: 'Ingredients' })).toBeNull()
