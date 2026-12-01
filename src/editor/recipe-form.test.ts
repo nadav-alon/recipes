@@ -40,10 +40,10 @@ describe('fieldProblems', () => {
     expect(fieldProblems(emptyDraft())).toEqual([{ message: 'Give the Recipe a title.', field: fieldId.title }])
   })
 
-  it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc', '1/0', '0/2', '1 0/2', '1/', '/2', '1/2/3', '1.5/2', '-1/2'])('rejects the quantity %s, about the quantity field', (quantity) => {
+  it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc', '1/0', '0/2', '1 0/2', '1/', '/2', '1/2/3', '1.5/2', '-1/2', '½½', '½1', '-½', '1/2½', '0½½', `${'9'.repeat(400)}½`])('rejects the quantity %s, about the quantity field', (quantity) => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', quantity }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
-      { message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 
@@ -55,6 +55,10 @@ describe('fieldProblems', () => {
   it.each(['1/2', '1 1/2', '3/4', '0 1/2'])('accepts the fractional quantity %s', (quantity) => {
     const draft = draftWithQuantity(quantity)
     expect(fieldProblems(draft)).toEqual([])
+  })
+
+  it.each(['½', '1½', '1 ½', '¾'])('accepts the vulgar-fraction quantity %s', (quantity) => {
+    expect(fieldProblems(draftWithQuantity(quantity))).toEqual([])
   })
 
   it('says a unit needs a quantity, about the quantity field', () => {
@@ -70,7 +74,7 @@ describe('fieldProblems', () => {
     expect(fieldProblems(draft)).toEqual([
       { message: 'Servings must be a whole number above zero.', field: fieldId.servings },
       { message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') },
-      { message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 
@@ -116,6 +120,9 @@ describe('recipeOf quantities', () => {
     ['1 1/2', 1.5],
     ['3/4', 0.75],
     ['2.5', 2.5],
+    ['½', 0.5],
+    ['1½', 1.5],
+    ['1 ¾', 1.75],
   ])('stores the quantity %s as %s', (quantity, stored) => {
     const draft = draftWithQuantity(quantity)
     expect(recipeOf(draft).ingredients[0].quantity).toBe(stored)
