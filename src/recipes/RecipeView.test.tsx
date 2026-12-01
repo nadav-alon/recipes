@@ -80,13 +80,13 @@ describe('RecipeView ingredients', () => {
     expect(line('Thing')).not.toHaveTextContent(/\b3 \w/)
   })
 
-  it('names the Item in the supporting text where its name differs from the Ingredient', () => {
+  it('names the Item in the headline, as Home does, where its name differs from the Ingredient', () => {
     const named: ItemsById = new Map([[id('tomatoes'), { name: 'Tomatoes', state: 'enough' }]])
     render(
       <RecipeView recipeId={rid} recipe={recipe({ ingredients: [{ name: 'Tom', itemId: id('tomatoes'), quantity: 2, unit: 'piece', prepNote: 'sliced' }, { name: 'tomatoes', itemId: id('tomatoes') }] })} items={named} itemsPort={fakeItemsPort([])} {...defaults} />,
     )
-    expect(line('Tom')).toHaveTextContent('Tomatoes · 2 pieces, sliced')
-    expect(line('tomatoes')).not.toHaveTextContent('Tomatoes')
+    expect(line('Tom (Item: Tomatoes)')).toHaveTextContent('2 pieces, sliced')
+    expect(line('tomatoes')).not.toHaveTextContent('Item:')
   })
 
   it('flags an Unlinked Ingredient as not in the Catalogue', () => {

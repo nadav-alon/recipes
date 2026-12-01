@@ -12,7 +12,7 @@ import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
 import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
 import { FlagPill, OUT_TEXT, RUNNING_LOW_TEXT, type FlagTone } from './FlagPill.tsx'
 import type { RecipeId } from './recipe-store.ts'
-import { classifyIngredient, differingItemName, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
+import { classifyIngredient, ingredientLabel, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
 
 export interface RecipeViewProps {
   /** The Recipe's id, which the Catalogue's return URL names. */
@@ -176,8 +176,8 @@ function IngredientLine({
     ) : undefined
   return (
     <ListRow
-      headline={ingredient.name}
-      supporting={joinParts([differingItemName(ingredient, items), detail], ' · ') || undefined}
+      headline={ingredientLabel(ingredient, items)}
+      supporting={detail || undefined}
       muted={status.kind === 'missing'}
       stackTrailing={offersHandOff}
       trailing={
