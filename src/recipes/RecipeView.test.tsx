@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/preact'
 import { fireEvent } from '@testing-library/preact'
 import { useEffect, useState } from 'preact/hooks'
 import { afterEach, describe, expect, it } from 'vitest'
-import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
+import { SnackbarHost, showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { recipes, type core } from 'data-platform'
 import { fakeItemsPort, type FakeItemsPort } from '../items/fake-items-port.ts'
@@ -466,17 +466,27 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['out', 'enough'])
   })
 
-  it('leaves a newer State alone when Undo is pressed after the view is gone', async () => {
+  it('takes the Undo down when the view is left while the snackbar is showing', async () => {
     const port = fakeItemsPort([watched('enough')])
     const view = render(<Live port={port} ingredients={[flour]} />)
     render(<SnackbarHost />)
     await click(actuallyOut())
-    view.unmount()
+    await act(async () => view.unmount())
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Flour marked as out')
+  })
+
+  it('leaves a later message alone when the view is left', async () => {
+    const port = fakeItemsPort([watched('enough')])
+    const view = render(<Live port={port} ingredients={[flour]} />)
+    render(<SnackbarHost />)
+    await click(actuallyOut())
     await act(async () => {
-      await port.setItemState(id('flour'), 'enough')
+      showSnackbar({ text: 'Deleted Bandages', action: { label: 'Undo', onAction: () => {} } })
     })
-    await click(screen.getByRole('button', { name: 'Undo' }))
-    expect(port.stateHistory(id('flour'))).toEqual(['out', 'enough'])
+    await act(async () => view.unmount())
+    expect(screen.getByRole('status')).toHaveTextContent(/^Deleted Bandages/)
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
   })
 
   it('ignores a second click while the write is pending', async () => {

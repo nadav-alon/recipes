@@ -4,7 +4,7 @@ import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
-import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
+import { showSnackbar, type SnackbarMessage } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
@@ -41,6 +41,10 @@ interface ItemMarking {
 /** What "actually out" changed, so Undo can put the Item back. */
 interface MarkedOut extends ItemMarking {
   previous: core.State
+}
+
+function markedOutText(marking: MarkedOut): string {
+  return `${marking.ingredientName} marked as out`
 }
 
 const MISSING_REASON: Record<MissingReason, string> = {
@@ -201,28 +205,36 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
 
   const latestItems = useRef(items)
   latestItems.current = items
-  // The snackbar outlives this view; once it is gone `latestItems` is frozen, so Undo is not honoured then.
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
+  // The snackbar outlives this view, and `latestItems` is frozen once the view is gone, so on leaving the view
+  // a "marked as out" message still showing is replaced by the same words without the Undo it could not honour.
+  const undoOffered = useRef<MarkedOut | null>(null)
+  useEffect(
+    () => () => {
+      const offered = undoOffered.current
+      if (offered !== null) showSnackbar({ text: markedOutText(offered) })
+    },
+    [],
+  )
 
   const markOut = (marking: MarkedOut) =>
-    setItemState(marking.itemId, 'out', () =>
-      showSnackbar({
-        text: `${marking.ingredientName} marked as out`,
+    setItemState(marking.itemId, 'out', () => {
+      const message: SnackbarMessage = {
+        text: markedOutText(marking),
         action: {
           label: 'Undo',
           // Undo only restores while the Item is still the `out` this view set; a newer State is left alone.
           onAction: () => {
-            if (mounted.current && latestItems.current.get(marking.itemId)?.state === 'out') setItemState(marking.itemId, marking.previous, () => {})
+            undoOffered.current = null
+            if (latestItems.current.get(marking.itemId)?.state === 'out') setItemState(marking.itemId, marking.previous, () => {})
           },
         },
-      }),
-    )
+        onDismiss: () => {
+          if (undoOffered.current === marking) undoOffered.current = null
+        },
+      }
+      undoOffered.current = marking
+      showSnackbar(message)
+    })
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo that is now dead.
   const markNotOut = (marking: ItemMarking) =>
