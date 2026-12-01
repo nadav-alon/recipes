@@ -65,6 +65,8 @@ describe('RecipeView ingredients', () => {
     [0.125, 'cup', '⅛ cups'],
     [1.875, 'cup', '1⅞ cups'],
     [0.75, 'cup', '¾ cups'],
+    [0.375, 'cup', '⅜ cups'],
+    [2.625, 'cup', '2⅝ cups'],
     [1 / 3, 'cup', '⅓ cups'],
     [2 + 2 / 3, 'cup', '2⅔ cups'],
     [1, 'piece', '1 piece'],

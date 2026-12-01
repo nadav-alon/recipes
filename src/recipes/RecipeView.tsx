@@ -116,28 +116,29 @@ function unitText(unit: recipes.IngredientUnit | undefined, quantity: number | u
 }
 
 /** The fraction characters a quantity's fractional part is written as. */
-const FRACTION_CHARACTER: ReadonlyArray<readonly [number, string]> = [
-  [1 / 8, '⅛'],
-  [1 / 4, '¼'],
-  [1 / 3, '⅓'],
-  [3 / 8, '⅜'],
-  [1 / 2, '½'],
-  [5 / 8, '⅝'],
-  [2 / 3, '⅔'],
-  [3 / 4, '¾'],
-  [7 / 8, '⅞'],
+const FRACTION_CHARACTER: ReadonlyArray<{ readonly value: number; readonly character: string }> = [
+  { value: 1 / 8, character: '⅛' },
+  { value: 1 / 4, character: '¼' },
+  { value: 1 / 3, character: '⅓' },
+  { value: 3 / 8, character: '⅜' },
+  { value: 1 / 2, character: '½' },
+  { value: 5 / 8, character: '⅝' },
+  { value: 2 / 3, character: '⅔' },
+  { value: 3 / 4, character: '¾' },
+  { value: 7 / 8, character: '⅞' },
 ]
 
 /** Close enough to a fraction to be it: quantities like 1/3 are not exact in floating point. */
 const FRACTION_TOLERANCE = 1e-6
 
 /** A quantity as written: a common fraction as its character after any whole part ("1½"), any other number as is. */
-function quantityText(quantity: number | undefined): string | number | undefined {
-  if (quantity === undefined || quantity < 0) return quantity
+function quantityText(quantity: number | undefined): string | undefined {
+  if (quantity === undefined) return undefined
+  if (quantity < 0) return String(quantity)
   const whole = Math.floor(quantity)
-  const fraction = FRACTION_CHARACTER.find(([value]) => Math.abs(quantity - whole - value) < FRACTION_TOLERANCE)
-  if (fraction === undefined) return quantity
-  return `${whole === 0 ? '' : whole}${fraction[1]}`
+  const fraction = FRACTION_CHARACTER.find(({ value }) => Math.abs(quantity - whole - value) < FRACTION_TOLERANCE)
+  if (fraction === undefined) return String(quantity)
+  return `${whole === 0 ? '' : whole}${fraction.character}`
 }
 
 /** The parts that are present, joined for a row's text. */
