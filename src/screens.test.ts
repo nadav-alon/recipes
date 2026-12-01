@@ -238,14 +238,15 @@ describe('room for the floating New Recipe button', () => {
 })
 
 describe('Pill', () => {
-  it('takes its padding, corner radius and type size from one rule, with no copy on the flag or the Wanted tag', () => {
+  it('takes its padding, corner radius and label-medium type role from one rule, with no copy on the flag or the Wanted tag', () => {
     const pill = rule('\\.pill')
-    expect(pill).toMatch(/padding:\s*0 var\(--md-sys-spacing-2\)/)
-    expect(pill).toMatch(/line-height:\s*1\.5/)
+    expect(pill).toMatch(/padding:\s*var\(--md-sys-spacing-1\) var\(--md-sys-spacing-2\)/)
+    expect(pill).toMatch(/line-height:\s*var\(--md-sys-typescale-label-medium-line-height\)/)
+    expect(pill).toMatch(/font-weight:\s*var\(--md-sys-typescale-label-medium-weight\)/)
     expect(pill).toMatch(/border-radius:\s*var\(--md-sys-shape-corner-extra-small\)/)
     expect(pill).toMatch(/font-size:\s*var\(--md-sys-typescale-label-medium-size\)/)
     for (const selector of ['\\.ingredient-flag', '\\.wanted-tag']) {
-      expect(rulesStarting(selector)).not.toMatch(/padding:|border-radius:|font-size:|line-height:/)
+      expect(rulesStarting(selector)).not.toMatch(/padding:|border-radius:|font-size:|line-height:|font-weight:/)
     }
   })
 

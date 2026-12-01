@@ -260,10 +260,11 @@ main.screen.sign-in {
 /* The one pill shape: an Ingredient flag on the Recipe view and the Wanted tag on Home share it. */
 .pill {
   display: inline-block;
-  padding: 0 var(--md-sys-spacing-2);
+  padding: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
   border-radius: var(--md-sys-shape-corner-extra-small);
   font-size: var(--md-sys-typescale-label-medium-size);
-  line-height: 1.5;
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
 }
 
 .ingredient-flag--missing {
