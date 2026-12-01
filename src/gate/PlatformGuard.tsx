@@ -48,7 +48,7 @@ export function PlatformGuard({ db }: { db: Firestore }) {
     <AlertBanner
       onDismiss={() => setDismissed(true)}
       message="This Household's data setup is out of date."
-      action={{ label: 'Setup guide', onAction: () => window.location.assign(HOUSEHOLD_SETUP_DOC_URL) }}
+      action={{ label: 'Setup guide', onAction: () => window.open(HOUSEHOLD_SETUP_DOC_URL, '_blank', 'noopener,noreferrer') }}
     />
   )
 }

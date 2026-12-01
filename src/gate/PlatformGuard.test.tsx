@@ -37,14 +37,17 @@ describe('PlatformGuard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(OUTDATED_MESSAGE)
   })
 
-  it('offers the household setup guide as a button on the banner', async () => {
+  it('opens the household setup guide in a new tab and leaves the app in place', async () => {
     mocks.data = { version: '0.1.0' }
     const assign = vi.fn()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
     vi.stubGlobal('location', { ...window.location, assign })
     render(<PlatformGuard db={db} />)
     expectAlertBanner(await screen.findByRole('alert'))
     fireEvent.click(screen.getByRole('button', { name: 'Setup guide' }))
-    expect(assign).toHaveBeenCalledWith(HOUSEHOLD_SETUP_DOC_URL)
+    expect(open).toHaveBeenCalledWith(HOUSEHOLD_SETUP_DOC_URL, '_blank', 'noopener,noreferrer')
+    expect(assign).not.toHaveBeenCalled()
+    open.mockRestore()
     expect(screen.queryByRole('link')).toBeNull()
     vi.unstubAllGlobals()
   })
