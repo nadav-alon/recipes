@@ -388,10 +388,11 @@ describe('HomeScreen search', () => {
     expect(screen.getByRole('heading', { name: 'Makeable' })).toBeInTheDocument()
   })
 
-  it('says a section has no matching Recipe, not that nothing is at home, while others match', () => {
+  it('hides the sections with no match, heading and message, while others match', () => {
     home()
     fireEvent.input(search(), { target: { value: 'lett' } })
-    expect(screen.getAllByText('No Recipe in this section matches.')).toHaveLength(2)
+    expect(screen.queryByText('No Recipe in this section matches.')).toBeNull()
     expect(screen.queryByText('Nothing is makeable from what is at home right now.')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
   })
 })
