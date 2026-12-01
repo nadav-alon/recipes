@@ -169,9 +169,6 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     onSaved?.()
   }
 
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const deleteRecipe = () => (dirty ? setConfirmingDelete(true) : softDelete())
-
   const softDelete = () => {
     if (!entry) return
     // The editor is gone by the time these reject, so they are shown on the snackbar, which outlives it.
@@ -188,6 +185,10 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     })
     onDeleted?.()
   }
+
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  /** Deletes at once when the form is clean; otherwise opens the confirmation first. */
+  const requestDelete = () => (dirty ? setConfirmingDelete(true) : softDelete())
 
   return (
     <>
@@ -254,7 +255,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
           {entry && (
-            <Button variant="text" destructive onClick={deleteRecipe}>
+            <Button variant="text" destructive onClick={requestDelete}>
               Delete Recipe
             </Button>
           )}

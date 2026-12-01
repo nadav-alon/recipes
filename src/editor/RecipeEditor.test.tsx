@@ -671,6 +671,7 @@ describe('RecipeEditor Delete Recipe placement', () => {
     expect(within(screen.getByRole('banner')).queryByRole('button', { name: 'Delete Recipe' })).not.toBeInTheDocument()
     const form = screen.getByLabelText('Title').closest('form')!
     const del = within(form).getByRole('button', { name: 'Delete Recipe' })
+    // A visible label, not only an aria-label.
     expect(del).toHaveTextContent('Delete Recipe')
     expect(form.lastElementChild).toBe(del)
   })
@@ -695,6 +696,9 @@ describe('RecipeEditor Delete Recipe with unsaved changes', () => {
     expect(onDeleted).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('status')).toHaveTextContent('Deleted Stew')
     await waitFor(() => expect(stored(store)).toEqual([]))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(stored(store).map((e) => e.id)).toEqual(['stew']))
   })
 
   it('keeps the Recipe and the edits when cancelled', () => {
