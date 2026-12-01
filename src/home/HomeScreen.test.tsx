@@ -380,6 +380,7 @@ describe('HomeScreen search', () => {
     home()
     fireEvent.input(search(), { target: { value: 'salad' } })
     expect(search()).toHaveClass('ui-search-bar__input')
+    expect(shown()).toEqual([expect.stringContaining('Salad')])
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(search()).toHaveValue('')
     expect(shown()).toHaveLength(2)
