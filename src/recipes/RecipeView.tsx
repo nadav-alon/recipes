@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import type { RefObject } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -222,16 +223,22 @@ function IngredientLine({
   )
 }
 
-/** Whether the app bar's title is cut short, so the body has to carry the whole of it. Re-measured when the bar resizes. */
-function useBarTitleClamped(articleRef: { current: HTMLElement | null }, title: string): boolean {
+/** The app bar's title element, found from the article that follows the bar. Kept beside the `.recipe-view` clamp in screens.css, which relies on the same two facts. */
+function barTitleOf(article: HTMLElement | null): HTMLElement | null {
+  return article?.previousElementSibling?.querySelector<HTMLElement>('.shell-top-bar__title') ?? null
+}
+
+/** Whether the app bar's title is cut short, so the body has to carry the whole of it. Re-measured when the bar resizes or the fonts load. */
+function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): boolean {
   const [clamped, setClamped] = useState(false)
-  useEffect(() => {
-    const bar = articleRef.current?.previousElementSibling
-    const barTitle = bar?.querySelector<HTMLElement>('.shell-top-bar__title')
+  useLayoutEffect(() => {
+    const barTitle = barTitleOf(articleRef.current)
     if (!barTitle) return
     const measure = () => setClamped(barTitle.scrollHeight > barTitle.clientHeight)
     measure()
     window.addEventListener('resize', measure)
+    // A late font swap can rewrap the title without resizing its clamped box.
+    void document.fonts?.ready.then(measure)
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
     observer?.observe(barTitle)
     return () => {

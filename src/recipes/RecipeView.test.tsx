@@ -610,8 +610,15 @@ describe('RecipeView top app bar', () => {
       }
     })
     function barTitleHeights(scrollHeight: number, clientHeight: number) {
-      Object.defineProperty(proto, 'scrollHeight', { configurable: true, get: () => scrollHeight })
-      Object.defineProperty(proto, 'clientHeight', { configurable: true, get: () => clientHeight })
+      // Only the bar's title reports the stubbed heights; every other element keeps jsdom's 0.
+      const stub = (value: number) => ({
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('shell-top-bar__title') ? value : 0
+        },
+      })
+      Object.defineProperty(proto, 'scrollHeight', stub(scrollHeight))
+      Object.defineProperty(proto, 'clientHeight', stub(clientHeight))
     }
     function renderTitled() {
       render(<RecipeView recipeId={rid} recipe={recipe({ title })} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
