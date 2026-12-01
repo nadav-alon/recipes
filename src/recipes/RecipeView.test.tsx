@@ -428,7 +428,7 @@ describe('RecipeView actually out', () => {
   it('names the Item, not the Ingredient, in the "marked as out" snackbar', async () => {
     const port = fakeItemsPort([watched('enough', 'pasta')])
     renderWith(port, { name: 'Spaghetti', itemId: id('pasta') })
-    await click(actuallyOut('Spaghetti'))
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as out' }))
     expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as out(Undo)?$/)
   })
 
