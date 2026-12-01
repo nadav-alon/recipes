@@ -122,6 +122,14 @@ describe('AuthGate', () => {
   })
 })
 
+function expectAppBarAbove(progressName: string) {
+  const banner = screen.getByRole('banner')
+  expect(within(banner).getByRole('heading', { name: 'Recipes' })).toBeInTheDocument()
+  const main = screen.getByRole('main')
+  expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(main).getByRole('progressbar', { name: progressName })).toBeInTheDocument()
+}
+
 describe('AuthGate first membership check', () => {
   it('shows a named progressbar, not an empty screen, while the check is pending', async () => {
     mocks.householdExists.mockReturnValue(new Promise(() => {}))
@@ -136,17 +144,18 @@ describe('AuthGate first membership check', () => {
     mocks.listener!(user)
     await screen.findByRole('progressbar', { name: 'Checking your Household' })
     expect(screen.getByText('Checking your Household')).toBeVisible()
-    const banner = screen.getByRole('banner')
-    expect(within(banner).getByRole('heading', { name: 'Recipes' })).toBeInTheDocument()
-    const main = screen.getByRole('main')
-    expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(main).getByRole('progressbar', { name: 'Checking your Household' })).toBeInTheDocument()
+    expectAppBarAbove('Checking your Household')
   })
 
   it('does not claim to check the Household before anyone is known to be signed in', () => {
     renderGate()
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeInTheDocument()
     expect(screen.queryByRole('progressbar', { name: 'Checking your Household' })).toBeNull()
+  })
+
+  it('shows the app bar above the Loading progress before anyone is known to be signed in', () => {
+    renderGate()
+    expectAppBarAbove('Loading')
   })
 
   it('shows the progressbar, not the Sign in screen, while the check after signing in is pending', async () => {
