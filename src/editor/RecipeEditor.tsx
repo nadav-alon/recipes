@@ -4,6 +4,7 @@ import type { core } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
+import { ConfirmDialog } from 'household-ui/ui/ConfirmDialog.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
@@ -185,11 +186,14 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
     onDeleted?.()
   }
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  /** Deletes at once when the form is clean; otherwise opens the confirmation first. */
+  const requestDelete = () => (dirty ? setConfirmingDelete(true) : softDelete())
+
   return (
     <>
       <TopAppBar title={entry ? 'Edit Recipe' : 'New Recipe'}>
         <TopAppBarActions>
-          {entry && <IconButton symbol={Delete} label="Delete Recipe" onClick={softDelete} />}
           <Button type="submit" form={FORM_ID}>
             Save
           </Button>
@@ -250,8 +254,26 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           <StepList label="Prep Step" heading="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
           <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
+          {entry && (
+            <Button variant="text" destructive onClick={requestDelete}>
+              Delete Recipe
+            </Button>
+          )}
         </form>
       </TopAppBar>
+      <ConfirmDialog
+        open={confirmingDelete}
+        title="Delete Recipe?"
+        supportingText="Your unsaved changes to this Recipe will be lost."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={() => {
+          setConfirmingDelete(false)
+          softDelete()
+        }}
+        onCancel={() => setConfirmingDelete(false)}
+      />
     </>
   )
 }
