@@ -31,7 +31,7 @@ describe('fieldProblems', () => {
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: '' })).toEqual([])
   })
 
-  it.each(['javascript:alert(1)', 'data:text/html,x', 'mailto:a@b.c'])(
+  it.each(['javascript:alert(1)', 'data:text/html,x', 'mailto:a@b.c', 'https:example.com', 'http:/example.com'])(
     'names the Source URL field for the non-http(s) address %s',
     (sourceUrl) => {
       expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl })).toEqual([sourceUrlProblem])

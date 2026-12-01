@@ -164,9 +164,12 @@ function filledIngredients(ingredients: readonly IngredientDraft[]): IngredientD
   return ingredients.filter((ingredient) => !isBlankIngredient(ingredient))
 }
 
-/** Only http(s) addresses are safe to follow as a link; other schemes can run script. */
+/**
+ * Only http(s) addresses are safe to follow as a link; other schemes can run script. The `//` is required because the
+ * text is saved as typed, and a scheme-only form such as `https:example.com` parses but links as a relative path.
+ */
 function isWebAddress(value: string): boolean {
-  if (!URL.canParse(value)) return false
+  if (!/^https?:\/\//i.test(value) || !URL.canParse(value)) return false
   const { protocol } = new URL(value)
   return protocol === 'http:' || protocol === 'https:'
 }
