@@ -122,6 +122,14 @@ describe('AuthGate', () => {
   })
 })
 
+function expectAppBarAbove(progressName: string) {
+  const banner = screen.getByRole('banner')
+  expect(within(banner).getByRole('heading', { name: 'Recipes' })).toBeInTheDocument()
+  const main = screen.getByRole('main')
+  expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(main).getByRole('progressbar', { name: progressName })).toBeInTheDocument()
+}
+
 describe('AuthGate first membership check', () => {
   it('shows a named progressbar, not an empty screen, while the check is pending', async () => {
     mocks.householdExists.mockReturnValue(new Promise(() => {}))
@@ -136,17 +144,18 @@ describe('AuthGate first membership check', () => {
     mocks.listener!(user)
     await screen.findByRole('progressbar', { name: 'Checking your Household' })
     expect(screen.getByText('Checking your Household')).toBeVisible()
-    const banner = screen.getByRole('banner')
-    expect(within(banner).getByRole('heading', { name: 'Recipes' })).toBeInTheDocument()
-    const main = screen.getByRole('main')
-    expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(main).getByRole('progressbar', { name: 'Checking your Household' })).toBeInTheDocument()
+    expectAppBarAbove('Checking your Household')
   })
 
   it('does not claim to check the Household before anyone is known to be signed in', () => {
     renderGate()
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeInTheDocument()
     expect(screen.queryByRole('progressbar', { name: 'Checking your Household' })).toBeNull()
+  })
+
+  it('shows the app bar above the Loading progress before anyone is known to be signed in', () => {
+    renderGate()
+    expectAppBarAbove('Loading')
   })
 
   it('shows the progressbar, not the Sign in screen, while the check after signing in is pending', async () => {
@@ -259,6 +268,23 @@ describe('AuthGate Sign out', () => {
 })
 
 describe('AuthGate account', () => {
+  it('puts Sign out in the dialog action row as a text button beside Close', async () => {
+    render(
+      <AuthGate client={client}>
+        <TopAppBar title="Home">
+          <AccountAction />
+        </TopAppBar>
+      </AuthGate>,
+    )
+    mocks.listener!(user)
+    fireEvent.click(await screen.findByRole('button', { name: 'Account' }))
+    const signOut = screen.getByRole('button', { name: 'Sign out' })
+    expect(signOut).toHaveClass('ui-button', 'ui-button--text')
+    const actions = screen.getByRole('button', { name: 'Close' }).closest('.ui-dialog-actions')
+    expect(actions).not.toBeNull()
+    expect(actions).toContainElement(signOut)
+  })
+
   it('tells what it lets in who is signed in and how to sign out', async () => {
     render(
       <AuthGate client={client}>

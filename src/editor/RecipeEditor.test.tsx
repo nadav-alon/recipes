@@ -45,7 +45,8 @@ const SCHEMA_REFUSED = {
 } as unknown as RecipeEntry
 /** The header of an Ingredient's card: its name and its Move and Remove controls. */
 const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.row-card-header')
-const openPicker = (row: string) => fireEvent.click(screen.getByRole('button', { name: `Choose Item for ${row}` }))
+const openPicker = (row: string, action: 'Choose' | 'Change' = 'Choose') =>
+  fireEvent.click(screen.getByRole('button', { name: `${action} Item for ${row}` }))
 const pickerRow = (name: string) => screen.getByRole('button', { name })
 const search = () => within(screen.getByRole('dialog')).getByLabelText('Search Items')
 
@@ -232,8 +233,8 @@ describe('RecipeEditor validation', () => {
     fireEvent.change(screen.getByLabelText('Ingredient 1 unit'), { target: { value: 'g' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A unit needs a quantity.')
-    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('A unit needs a quantity.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a quantity, or clear the unit.')
+    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a quantity, or clear the unit.')
     expect(onSaved).not.toHaveBeenCalled()
 
     fireEvent.input(screen.getByLabelText('Ingredient 1 quantity'), { target: { value: '5' } })
@@ -458,7 +459,7 @@ describe('RecipeEditor adding to the Catalogue', () => {
 describe('RecipeEditor unlinking and marking Assumed', () => {
   it('does not offer an Ingredient the Item it is already linked to', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entryOf('beef')} />)
-    openPicker('Ingredient 1')
+    openPicker('Ingredient 1', 'Change')
     fireEvent.input(search(), { target: { value: 'b' } })
     expect(screen.queryByRole('button', { name: /^Link Ingredient 1 to Beef/ })).toBeNull()
   })
@@ -474,10 +475,24 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     return stored(store)[0].recipe.ingredients
   }
 
-  it("shows Unlink and Choose Item as the visible text of buttons that still name the row", () => {
+  it("shows Unlink and Change Item as the visible text of buttons that still name the row", () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expect(screen.getByRole('button', { name: 'Unlink Ingredient 1' })).toHaveTextContent(/^Unlink$/)
+    expect(screen.getByRole('button', { name: 'Change Item for Ingredient 1' })).toHaveTextContent(/^Change Item$/)
+  })
+
+  it('offers a linked Ingredient Change Item, and Choose Item again once unlinked', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    expect(screen.getByRole('button', { name: 'Change Item for Ingredient 1' })).toHaveTextContent(/^Change Item$/)
+    expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' })).toHaveTextContent(/^Choose Item$/)
+  })
+
+  it('puts Unlink beside the linked line', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    const line = screen.getByText(/^Linked to/).parentElement
+    expect(line).toContainElement(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
   })
 
   it('unlinks an Ingredient, keeping the rest of the line', async () => {
@@ -491,10 +506,11 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     expect((await save(store, onSaved))[0]).toEqual({ name: 'Beef', quantity: 500, unit: 'g' })
   })
 
-  it('marking an Ingredient Assumed clears its link, and the mark can be removed', async () => {
+  it('marking an unlinked Ingredient Assumed marks it, keeping the rest of the line', async () => {
     const store = fakeRecipeStore([entry])
     const onSaved = vi.fn()
     render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onSaved={onSaved} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
     fireEvent.click(screen.getByLabelText('Ingredient 2 assumed'))
 
@@ -506,15 +522,14 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
 
   it('explains Assumed under its checkbox', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
-    for (const row of ['Ingredient 1', 'Ingredient 2']) {
-      const line = within(screen.getByRole('group', { name: row })).getByText('Always at hand, e.g. water — never checked')
-      expect(line.closest('li')?.textContent).toContain('Assumed')
-    }
+    const line = within(screen.getByRole('group', { name: 'Ingredient 2' })).getByText('Always at hand, e.g. water — never checked')
+    expect(line.closest('li')?.textContent).toContain('Assumed')
   })
 
   it('hides Choose Item while Assumed is ticked', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 2' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
     expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeNull()
@@ -522,20 +537,24 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 2' })).toBeTruthy()
   })
 
-  it('unticking Assumed before saving gives back the link it took', async () => {
+  it('hides Assumed while an Ingredient is linked, and shows it after Unlink', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    expect(screen.queryByLabelText('Ingredient 1 assumed')).toBeNull()
+    expect(within(screen.getByRole('group', { name: 'Ingredient 1' })).queryByText('Assumed')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
+    expect(screen.getByLabelText('Ingredient 1 assumed')).not.toBeChecked()
+    expect(within(screen.getByRole('group', { name: 'Ingredient 1' })).getByText('Always at hand, e.g. water — never checked')).toBeTruthy()
+  })
+
+  it('unticking Assumed on an unlinked Ingredient leaves it unlinked', async () => {
     const store = fakeRecipeStore([entry])
     const onSaved = vi.fn()
     render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={entry} onSaved={onSaved} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.queryByText(/^Linked to/)).toBeNull()
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.getByText(/^Linked to/)).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.queryByText(/^Linked to/)).toBeNull()
-    fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.getByText(/^Linked to/)).toBeTruthy()
 
-    expect((await save(store, onSaved))[0]).toEqual(beef)
+    expect((await save(store, onSaved))[0]).toEqual({ name: 'Beef', quantity: 500, unit: 'g' })
   })
 
   it('an Ingredient that was Assumed can be linked to an Item once the mark is removed', async () => {
@@ -569,7 +588,7 @@ describe('RecipeEditor Ingredients linked to a soft-deleted Item', () => {
     expect(screen.getByText(says)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Old milk/ })).toBeNull()
 
-    openPicker('Ingredient 1')
+    openPicker('Ingredient 1', 'Change')
     fireEvent.input(search(), { target: { value: 'milk' } })
     fireEvent.click(pickerRow('Milk'))
     expect(screen.queryByText(says)).toBeNull()
@@ -704,6 +723,22 @@ describe('RecipeEditor creating', () => {
     expect(screen.getByRole('textbox', { name: 'Step 1' })).toHaveValue('Boil')
     expect(screen.queryByRole('textbox', { name: 'Step 2' })).toBeNull()
     expect(screen.queryByRole('textbox', { name: 'Prep Step 1' })).toBeNull()
+  })
+
+  it('saves a Recipe leaving out a wholly empty Ingredient row, and reopens without it', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    const { unmount } = render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(stored(store)[0].recipe.ingredients).toEqual([])
+
+    unmount()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    expect(screen.queryByRole('button', { name: /Remove Ingredient/ })).toBeNull()
   })
 
   it('reports the new Recipe\'s id once the store has created it', async () => {
@@ -853,6 +888,17 @@ describe('RecipeEditor Ingredients', () => {
   })
 })
 
+describe('RecipeEditor field order', () => {
+  it('ends with Notes, after Steps', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    const firstStep = screen.getByRole('textbox', { name: 'Step 1' })
+    const notes = field('Notes')
+    const fields = [...notes.closest('form')!.querySelectorAll('input, textarea, select')]
+    expect(fields.slice(-2)).toEqual([firstStep, notes])
+  })
+})
+
 describe('RecipeEditor item picker search bar', () => {
   it("renders household-ui's SearchBar input, whose Clear search button empties the search", () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
@@ -968,7 +1014,7 @@ describe('RecipeEditor item picker with no match', () => {
   it('says it without the hand-off for an Ingredient that is already linked', () => {
     const linked = entryOf('beef')
     render(<RecipeEditor store={fakeRecipeStore([linked])} itemsPort={itemsPort()} entry={linked} />)
-    openPicker('Ingredient 1')
+    openPicker('Ingredient 1', 'Change')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /to the Catalogue$/ })).toBeNull()
@@ -988,9 +1034,9 @@ describe('RecipeEditor validation in place', () => {
 
     expect(field('Title')).toBeInvalid()
     expect(field('Title')).toHaveAccessibleDescription('Give the Recipe a title.')
-    expect(field('Servings')).toHaveAccessibleDescription('Servings must be a whole number above zero.')
+    expect(field('Servings')).toHaveAccessibleDescription('Enter a whole number above zero.')
     expect(field('Ingredient 1 quantity')).toBeInvalid()
-    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a number above zero.')
+    expect(field('Ingredient 1 quantity')).toHaveAccessibleDescription('Enter a number or fraction above zero, e.g. 1 1/2.')
     expect(field('Ingredient 1 name')).not.toBeInvalid()
   })
 
@@ -1009,6 +1055,28 @@ describe('RecipeEditor validation in place', () => {
     expect(scrolled.mock.contexts[0]).toBe(field('Title'))
   })
 
+  it('reports an invalid Source URL inline in the same Save as other problems, and focuses the first field in error', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Servings'), { target: { value: 'abc' } })
+    fireEvent.input(field('Source URL'), { target: { value: 'not a url' } })
+    save()
+
+    expect(field('Source URL')).toBeInvalid()
+    expect(field('Source URL')).toHaveAccessibleDescription('Enter a full web address, such as https://example.com/soup.')
+    expect(field('Servings')).toHaveAccessibleDescription('Enter a whole number above zero.')
+    expect(field('Servings')).toHaveFocus()
+    expect(document.querySelector('form')).toHaveProperty('noValidate', true)
+  })
+
+  it('focuses an invalid Source URL when it is the only problem', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Source URL'), { target: { value: 'not a url' } })
+    save()
+    expect(field('Source URL')).toHaveFocus()
+  })
+
   it('shows each field problem once, under its field, with no summary list', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.input(field('Servings'), { target: { value: 'abc' } })
@@ -1016,7 +1084,7 @@ describe('RecipeEditor validation in place', () => {
 
     expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual([
       'Give the Recipe a title.',
-      'Servings must be a whole number above zero.',
+      'Enter a whole number above zero.',
     ])
     expect(screen.queryByText('This Recipe cannot be saved yet:')).toBeNull()
   })
@@ -1270,7 +1338,7 @@ describe('RecipeEditor clearing refusals', () => {
     expect(screen.getByLabelText('Title')).not.toHaveAttribute('aria-invalid')
     expect(fieldError(fieldId.title)).toBeNull()
     expect(screen.getByLabelText('Servings')).toHaveAttribute('aria-invalid', 'true')
-    expect(fieldError(fieldId.servings)).toHaveTextContent('Servings must be a whole number above zero.')
+    expect(fieldError(fieldId.servings)).toHaveTextContent('Enter a whole number above zero.')
   })
 
   it("clears an Ingredient's quantity refusal as it is edited and keeps another Ingredient's", () => {
@@ -1290,7 +1358,7 @@ describe('RecipeEditor clearing refusals', () => {
     expect(field('Ingredient 2 quantity')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('clears "A unit needs a quantity." when the Unit is cleared', () => {
+  it('clears "Enter a quantity, or clear the unit." when the Unit is cleared', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'S' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
@@ -1375,5 +1443,21 @@ describe('RecipeEditor save while offline', () => {
     save()
     await act(() => new Promise((r) => setTimeout(r, 30)))
     expect(screen.queryByText(SAVED_OFFLINE)).not.toBeInTheDocument()
+  })
+})
+
+describe.each(['Add Ingredient', 'Add Prep Step', 'Add Step'])('RecipeEditor %s button', (name) => {
+  it('leads with a decorative plus icon before its label', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    const button = screen.getByRole('button', { name })
+    const icon = button.firstElementChild
+    expect(icon?.tagName.toLowerCase()).toBe('svg')
+    expect(icon).toHaveAttribute('aria-hidden', 'true')
+    expect(button.textContent).toBe(name)
+  })
+
+  it('is a direct child of its editor section, where the start-alignment rule reaches it', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    expect(screen.getByRole('button', { name }).parentElement).toHaveClass('editor-section')
   })
 })

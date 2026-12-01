@@ -39,10 +39,11 @@ describe('pre-Household cards', () => {
     for (const state of [':visited', ':hover', ':focus-visible']) expect(link, state).toContain(`a.ui-button--filled${state}`)
   })
 
-  it('drops the underline and keeps the 48px target, like the Retry button', () => {
+  // The kit half rests on the ui-button class pins in src/gate/AuthGate.test.tsx; don't delete them as unrelated.
+  it('drops the underline and leaves the 48px target to the kit', () => {
     const link = /\.ui-centred-card__surface a\.ui-button--filled[^{]*\{[^}]*\}/.exec(css)?.[0] ?? ''
     expect(link).toMatch(/text-decoration:\s*none/)
-    expect(link).toMatch(/min-height:\s*3rem/)
+    expect(link).not.toMatch(/min-height/)
   })
 })
 
@@ -71,6 +72,12 @@ describe('Ingredient flag colours', () => {
   })
 })
 
+describe('Editor section Add button', () => {
+  it('hugs its label at the start of the column', () => {
+    expect(rule('\\.editor-section > \\.ui-button,\\s*\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+  })
+})
+
 describe('Row card', () => {
   it('is outlined in a theme colour-role token, with a gap between consecutive cards', () => {
     const card = rule('\\.row-card')
@@ -88,8 +95,20 @@ describe('Row card', () => {
 
   it("keeps the card's gap the only space between its children, and its buttons their width", () => {
     expect(css).toMatch(/\.row-card > p,\s*\.row-card > ul\s*\{[^}]*margin:\s*0/)
-    expect(rule('\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+    expect(rule('\\.editor-section > \\.ui-button,\\s*\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
     expect(rule('\\.catalogue-hand-off')).not.toMatch(/margin/)
+  })
+
+  it('pads 16px, the spacing-4 step', () => {
+    expect(rule('\\.row-card')).toMatch(/padding:\s*var\(--md-sys-spacing-4\)/)
+  })
+
+  it('sets the title, which a step shares, in the title-medium tokens', () => {
+    const title = rule('\\.row-card-title')
+    for (const part of ['size', 'weight', 'line-height', 'tracking']) {
+      expect(title).toMatch(new RegExp(`var\\(--md-sys-typescale-title-medium-${part}\\)`))
+    }
+    expect(title).not.toMatch(/font-weight:\s*\d/)
   })
 
   it('puts the name and the row controls on one line in the header', () => {
@@ -199,11 +218,16 @@ describe('floating button and snackbar placement', () => {
 })
 
 describe('sign-in screen', () => {
-  it('centres its content and makes the sign-in button at least 48px tall', () => {
+  // The kit half is pinned by the ui-button class checks in src/gate/AuthGate.test.tsx; this test only checks no local min-height remains.
+  it('centres its content and leaves the sign-in button\'s 48px target to the kit', () => {
     expect(rule('main\\.screen\\.sign-in')).toMatch(/align-items:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/justify-content:\s*center/)
     expect(rule('main\\.screen\\.sign-in')).toMatch(/min-height:\s*calc\(100dvh/)
-    expect(rule('main\\.screen\\.sign-in \\.ui-button')).toMatch(/min-height:\s*3rem/)
+    const overrides = (css.match(/[^{}]+\{[^}]*\}/g) ?? []).filter((block) => {
+      const selector = block.slice(0, block.indexOf('{'))
+      return /sign-in/.test(selector) && /ui-button/.test(selector) && /min-height/.test(block)
+    })
+    expect(overrides).toEqual([])
   })
 })
 
@@ -214,14 +238,15 @@ describe('room for the floating New Recipe button', () => {
 })
 
 describe('Pill', () => {
-  it('takes its padding, corner radius and type size from one rule, with no copy on the flag or the Wanted tag', () => {
+  it('takes its padding, corner radius and label-medium type role from one rule, with no copy on the flag or the Wanted tag', () => {
     const pill = rule('\\.pill')
-    expect(pill).toMatch(/padding:\s*0 var\(--md-sys-spacing-2\)/)
-    expect(pill).toMatch(/line-height:\s*1\.5/)
+    expect(pill).toMatch(/padding:\s*var\(--md-sys-spacing-1\) var\(--md-sys-spacing-2\)/)
+    expect(pill).toMatch(/line-height:\s*var\(--md-sys-typescale-label-medium-line-height\)/)
+    expect(pill).toMatch(/font-weight:\s*var\(--md-sys-typescale-label-medium-weight\)/)
     expect(pill).toMatch(/border-radius:\s*var\(--md-sys-shape-corner-extra-small\)/)
     expect(pill).toMatch(/font-size:\s*var\(--md-sys-typescale-label-medium-size\)/)
     for (const selector of ['\\.ingredient-flag', '\\.wanted-tag']) {
-      expect(rulesStarting(selector)).not.toMatch(/padding:|border-radius:|font-size:|line-height:/)
+      expect(rulesStarting(selector)).not.toMatch(/padding:|border-radius:|font-size:|line-height:|font-weight:/)
     }
   })
 
@@ -311,5 +336,20 @@ describe('stacked alert banners', () => {
 
   it('gives the held-save wrapper no box of its own', () => {
     expect(/\.held-save\s*\{[^}]*display:\s*contents/.test(css)).toBe(true)
+  })
+})
+
+describe('Recipe view section spacing', () => {
+  it('stands each section heading 8px above its content, with no browser margin on the list or paragraph under it', () => {
+    const section = rule('\\.recipe-view > section')
+    expect(section).toMatch(/display:\s*flex/)
+    expect(section).toMatch(/flex-direction:\s*column/)
+    expect(section).toMatch(/gap:\s*var\(--md-sys-spacing-2\)/)
+    expect(rule('\\.recipe-view > section > :is\\(ul, p\\)')).toMatch(/margin:\s*0/)
+  })
+
+  it('stands the sections 24px apart', () => {
+    expect(rule('\\.recipe-view > section \\+ section')).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+    expect(rule('\\.recipe-view')).not.toMatch(/gap:/)
   })
 })

@@ -7,6 +7,7 @@ import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { Dialog } from 'household-ui/ui/Dialog.tsx'
 import { DialogActions } from 'household-ui/ui/DialogActions.tsx'
 import { FieldError } from 'household-ui/ui/FieldError.tsx'
+import { Icon } from 'household-ui/ui/Icon.tsx'
 import { IconButton } from 'household-ui/ui/IconButton.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SearchBar } from 'household-ui/ui/SearchBar.tsx'
@@ -16,6 +17,7 @@ import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { TextArea } from 'household-ui/ui/TextArea.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
+import Add from '~icons/material-symbols/add'
 import ArrowDownward from '~icons/material-symbols/arrow-downward'
 import ArrowUpward from '~icons/material-symbols/arrow-upward'
 import Delete from '~icons/material-symbols/delete'
@@ -198,7 +200,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           ))}
           <FieldError id="recipe-failure" error={failure ?? undefined} />
         </div>
-        <form class="screen" id={FORM_ID} ref={form} onSubmit={save}>
+        <form class="screen" id={FORM_ID} ref={form} noValidate onSubmit={save}>
           <BackButton fallback={entry ? recipeHref(entry.id) : HOME_HREF} dirty={dirty} discardMessage="Your changes to this Recipe will be lost." />
           <TextField label="Title" {...fieldProps(fieldId.title)} data-autofocus value={draft.title} onInput={(e) => change({ title: e.currentTarget.value })} />
           <TextField
@@ -210,11 +212,11 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           />
           <TextField
             label="Source URL"
+            {...fieldProps(fieldId.sourceUrl)}
             type="url"
             value={draft.sourceUrl}
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
-          <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
           <EditorSection heading="Ingredients">
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
@@ -241,11 +243,13 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
                 setAddedKey(ingredient.key)
               }}
             >
+              <Icon symbol={Add} />
               Add Ingredient
             </Button>
           </EditorSection>
           <StepList label="Prep Step" heading="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
+          <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
         </form>
       </TopAppBar>
     </>
@@ -278,11 +282,7 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
   const handOffNoteId = useUniqueId()
   const link = linkStatus(ingredient.link, items)
   const assumed = ingredient.link.kind === 'assumed'
-  const [linkBeforeAssumed, setLinkBeforeAssumed] = useState<IngredientLink>(UNLINKED)
-  const toggleAssumed = (ticked: boolean) => {
-    if (ticked) setLinkBeforeAssumed(ingredient.link)
-    onChange({ link: ticked ? ASSUMED : linkBeforeAssumed })
-  }
+  const toggleAssumed = (ticked: boolean) => onChange({ link: ticked ? ASSUMED : UNLINKED })
   return (
     <div class="row-card" role="group" aria-label={row}>
       <RowCardHeader label={row} first={position === 1} last={last} onMove={onMove} onRemove={onRemove}>
@@ -320,22 +320,24 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
         value={ingredient.prepNote}
         onInput={(e) => onChange({ prepNote: e.currentTarget.value })}
       />
-      {link.kind === 'soft-deleted' && (
-        <p>
-          {row} is linked to {link.item ? `${link.item.name}, ` : ''}an Item the Catalogue has soft-deleted. Pick another
-          Item to relink it.
-        </p>
-      )}
-      {link.kind === 'unchecked' && <p>{row} is linked to an Item, but the Items have not loaded to check it.</p>}
-      {link.kind === 'live' && (
-        <p>
-          Linked to {link.item.name} ({link.item.state})
-        </p>
-      )}
       {ingredient.link.kind === 'linked' && (
-        <Button variant="text" aria-label={`Unlink ${row}`} onClick={() => onChange({ link: UNLINKED })}>
-          Unlink
-        </Button>
+        <div class="linked-line">
+          {link.kind === 'soft-deleted' && (
+            <p>
+              {row} is linked to {link.item ? `${link.item.name}, ` : ''}an Item the Catalogue has soft-deleted. Pick another
+              Item to relink it.
+            </p>
+          )}
+          {link.kind === 'unchecked' && <p>{row} is linked to an Item, but the Items have not loaded to check it.</p>}
+          {link.kind === 'live' && (
+            <p>
+              Linked to {link.item.name} ({link.item.state})
+            </p>
+          )}
+          <Button variant="text" aria-label={`Unlink ${row}`} onClick={() => onChange({ link: UNLINKED })}>
+            Unlink
+          </Button>
+        </div>
       )}
       {ingredient.link.kind === 'unlinked' && handOff !== undefined && (
         <div class="catalogue-hand-off">
@@ -349,19 +351,21 @@ function IngredientRow({ ingredient, fieldProps, items, position, last, handOff,
           )}
         </div>
       )}
-      <ul>
-        <ListRow
-          headline="Assumed"
-          supporting="Always at hand, e.g. water — never checked"
-          control={
-            <Checkbox
-              aria-label={`${row} assumed`}
-              checked={assumed}
-              onChange={(e) => toggleAssumed(e.currentTarget.checked)}
-            />
-          }
-        />
-      </ul>
+      {ingredient.link.kind !== 'linked' && (
+        <ul>
+          <ListRow
+            headline="Assumed"
+            supporting="Always at hand, e.g. water — never checked"
+            control={
+              <Checkbox
+                aria-label={`${row} assumed`}
+                checked={assumed}
+                onChange={(e) => toggleAssumed(e.currentTarget.checked)}
+              />
+            }
+          />
+        </ul>
+      )}
       {!assumed && (
         <ItemPicker label={row} name={ingredient.name.trim()} handOff={ingredient.link.kind === 'unlinked' ? handOff : undefined} linked={ingredient.link.kind === 'linked' ? ingredient.link.itemId : null} items={items ?? []} onPick={(item) => onChange({ link: linkedTo(item.id) })} />
       )}
@@ -443,12 +447,13 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
     setQuery(name)
     setOpen(true)
   }
+  const action = linked === null ? 'Choose' : 'Change'
   return (
     <>
-      <Button variant="tonal" aria-label={`Choose Item for ${label}`} onClick={openWithName}>
-        Choose Item
+      <Button variant="tonal" aria-label={`${action} Item for ${label}`} onClick={openWithName}>
+        {action} Item
       </Button>
-      <Dialog open={open} title={`Choose an Item for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
+      <Dialog open={open} title={`${action} an Item for ${name === '' ? label : name}`} onClose={close} variant="full-screen">
         <SearchBar
           id={searchId}
           label="Search Items"
@@ -543,6 +548,7 @@ function StepList({ label, heading, steps, idOf, fieldProps, onChange, onAddedKe
           onAddedKey(step.key)
         }}
       >
+        <Icon symbol={Add} />
         Add {label}
       </Button>
     </EditorSection>

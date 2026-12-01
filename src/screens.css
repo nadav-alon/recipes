@@ -58,6 +58,13 @@
   min-width: 0;
 }
 
+/* A button in a flex column (a section's Add button, a row card's own button) keeps its own width, at the start of the column,
+   instead of stretching across it. */
+.editor-section > .ui-button,
+.row-card > .ui-button {
+  align-self: flex-start;
+}
+
 h2 {
   margin: 0;
 }
@@ -130,6 +137,24 @@ textarea {
   max-width: 0.01px;
 }
 
+/* An Ingredient's link line with its Unlink action beside it. */
+.linked-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-1);
+}
+
+.linked-line p {
+  flex: 1;
+  margin: 0;
+}
+
+/* Unlink keeps its tap target however long the line beside it runs. */
+.linked-line button {
+  flex-shrink: 0;
+}
+
 /* An Unlinked Ingredient's Catalogue hand-off: its explaining line above a button with a tap target of at least 48px.
    The card's gap sets it apart from the field above. */
 .catalogue-hand-off {
@@ -150,17 +175,13 @@ textarea {
   text-decoration: none;
 }
 
-/* The signed-out screen: the app's line and its one action, centred, with a tap target of at least 48px. */
+/* The signed-out screen: the app's line and its one action, centred. */
 main.screen.sign-in {
   align-items: center;
   justify-content: center;
   min-height: calc(100dvh - 4rem); /* the viewport less the TopAppBar */
   padding-bottom: var(--md-sys-spacing-4); /* no New Recipe button on this screen */
   text-align: center;
-}
-
-main.screen.sign-in .ui-button {
-  min-height: 3rem;
 }
 
 /* An Ingredient's quantity and unit share a row; each field takes half and may shrink so the row never overflows. */
@@ -179,7 +200,7 @@ main.screen.sign-in .ui-button {
 .row-card {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-medium);
-  padding: var(--md-sys-spacing-3);
+  padding: var(--md-sys-spacing-4);
   display: flex;
   flex-direction: column;
   gap: var(--md-sys-spacing-4);
@@ -189,10 +210,6 @@ main.screen.sign-in .ui-button {
 .row-card > p,
 .row-card > ul {
   margin: 0;
-}
-
-.row-card > .ui-button {
-  align-self: flex-start;
 }
 
 /* A row's name and its Move and Remove controls share one line; a long name wraps instead of pushing them out. */
@@ -206,7 +223,10 @@ main.screen.sign-in .ui-button {
 .row-card-title {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-weight: 500;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
 }
 
 /* A row's Move and Remove icon buttons keep their 48px targets and sit apart so a tap lands on one of them. */
@@ -221,13 +241,12 @@ main.screen.sign-in .ui-button {
 }
 
 /* The card's own link colour (.ui-centred-card__surface a) outranks the filled button's, which would paint the label in the button's fill.
-   Every link state keeps the on-primary colour, and the link drops the underline and takes the 48px target a button has, like Retry. */
+   Every link state keeps the on-primary colour, and the link drops the underline a button does not have. */
 .ui-centred-card__surface a.ui-button--filled,
 .ui-centred-card__surface a.ui-button--filled:visited,
 .ui-centred-card__surface a.ui-button--filled:hover,
 .ui-centred-card__surface a.ui-button--filled:focus-visible {
   color: var(--md-sys-color-on-primary);
-  min-height: 3rem;
   text-decoration: none;
 }
 
@@ -241,10 +260,11 @@ main.screen.sign-in .ui-button {
 /* The one pill shape: an Ingredient flag on the Recipe view and the Wanted tag on Home share it. */
 .pill {
   display: inline-block;
-  padding: 0 var(--md-sys-spacing-2);
+  padding: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
   border-radius: var(--md-sys-shape-corner-extra-small);
   font-size: var(--md-sys-typescale-label-medium-size);
-  line-height: 1.5;
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
 }
 
 .ingredient-flag--missing {
@@ -268,12 +288,6 @@ main.screen.sign-in .ui-button {
   color: var(--md-sys-color-on-secondary-container);
 }
 
-.gate-progress {
-  display: grid;
-  place-items: center;
-  min-block-size: 100dvh;
-}
-
 /* A screen waiting for its data: the progress indicator (and, where shown, its label), centred in the body under the app bar. */
 .screen--loading {
   display: grid;
@@ -287,6 +301,22 @@ main.screen.sign-in .ui-button {
   font-size: var(--md-sys-typescale-title-large-size);
   font-weight: 400;
   line-height: var(--md-sys-typescale-title-large-line-height);
+}
+
+/* The Recipe view's sections stand a spacing-6 step apart (the screen's spacing-4 gap plus spacing-2 between neighbouring sections);
+   inside a section the heading stands spacing-2 above its content. Children that are not sections keep the screen's gap. */
+.recipe-view > section + section {
+  margin-top: var(--md-sys-spacing-2);
+}
+
+.recipe-view > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-2);
+}
+
+.recipe-view > section > :is(ul, p) {
+  margin: 0;
 }
 
 /* On the Recipe view the bar's title clamps to two lines (the body carries the full title) and keeps spacing-2 above its first line.

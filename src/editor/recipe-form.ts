@@ -87,16 +87,27 @@ export function isClean(draft: RecipeDraft, recipe?: Recipe): boolean {
   return withoutKeys(draft) === withoutKeys(recipe ? draftOf(recipe) : emptyDraft())
 }
 
+/** The vulgar-fraction characters a phone keyboard or pasted recipe produces, with their values. */
+const VULGAR_FRACTIONS: Record<string, number> = {
+  '½': 1 / 2, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 1 / 4, '¾': 3 / 4, '⅕': 1 / 5, '⅖': 2 / 5, '⅗': 3 / 5, '⅘': 4 / 5,
+  '⅙': 1 / 6, '⅚': 5 / 6, '⅐': 1 / 7, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8, '⅑': 1 / 9, '⅒': 1 / 10,
+}
+
+const VULGAR_FRACTION = new RegExp(`^(?:(?<whole>\\d+)\\s*)?(?<character>[${Object.keys(VULGAR_FRACTIONS).join('')}])$`)
+
 const FRACTION_OR_MIXED_NUMBER = /^(?:(?<whole>\d+)\s+)?(?<numerator>\d+)\/(?<denominator>\d+)$/
 
 /**
  * The number a quantity's text stands for: plain decimal text (no exponent, hex or `Infinity`), a
- * fraction (`1/2`) or a mixed number (`1 1/2`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
+ * fraction (`1/2`) or a mixed number (`1 1/2`), or a vulgar-fraction character alone or after a whole number (`½`, `1½`). A fraction's numerator and denominator must both be above zero. Undefined unless that number is finite and above zero.
  */
 function parseQuantity(text: string): number | undefined {
+  const vulgar = VULGAR_FRACTION.exec(text)?.groups
   const fraction = FRACTION_OR_MIXED_NUMBER.exec(text)?.groups
   if (fraction && (Number(fraction.numerator) === 0 || Number(fraction.denominator) === 0)) return undefined
-  const value = fraction
+  const value = vulgar
+    ? Number(vulgar.whole ?? 0) + VULGAR_FRACTIONS[vulgar.character]
+    : fraction
     ? Number(fraction.whole ?? 0) + Number(fraction.numerator) / Number(fraction.denominator)
     : /^\d+(\.\d+)?$/.test(text)
       ? Number(text)
@@ -127,6 +138,7 @@ function quantityText(quantity: number): string {
 export const fieldId = {
   title: 'recipe-field-title',
   servings: 'recipe-field-servings',
+  sourceUrl: 'recipe-field-source-url',
   ingredient: (ingredient: IngredientDraft, part: 'name' | 'quantity') => `recipe-field-ingredient-${ingredient.key}-${part}`,
   prepStep: (step: StepDraft) => `recipe-field-prep-step-${step.key}`,
   step: (step: StepDraft) => `recipe-field-step-${step.key}`,
@@ -138,22 +150,50 @@ export interface Problem {
   readonly field?: string
 }
 
+/** Whether an Ingredient row has nothing filled in, which saving drops rather than rejects. */
+function isBlankIngredient(ingredient: IngredientDraft): boolean {
+  return (
+    ingredient.link.kind === 'unlinked' &&
+    ingredient.unit === '' &&
+    [ingredient.name, ingredient.quantity, ingredient.prepNote].every((text) => text.trim() === '')
+  )
+}
+
+/** The Ingredient rows with something filled in, in order, leaving out the wholly empty ones. */
+function filledIngredients(ingredients: readonly IngredientDraft[]): IngredientDraft[] {
+  return ingredients.filter((ingredient) => !isBlankIngredient(ingredient))
+}
+
+/**
+ * Only http(s) addresses are safe to follow as a link; other schemes can run script. The `//` is required because the
+ * text is saved as typed, and a scheme-only form such as `https:example.com` parses but links as a relative path.
+ */
+function isWebAddress(value: string): boolean {
+  if (!/^https?:\/\//i.test(value) || !URL.canParse(value)) return false
+  const { protocol } = new URL(value)
+  return protocol === 'http:' || protocol === 'https:'
+}
+
 /** What stops a draft being saved, in the order the fields appear on the form; empty when it can be. */
 export function fieldProblems(draft: RecipeDraft): Problem[] {
   const found: Problem[] = []
   if (draft.title.trim() === '') found.push({ message: 'Give the Recipe a title.', field: fieldId.title })
   const servings = draft.servings.trim()
   if (servings !== '' && !(Number.isInteger(Number(servings)) && Number(servings) > 0)) {
-    found.push({ message: 'Servings must be a whole number above zero.', field: fieldId.servings })
+    found.push({ message: 'Enter a whole number above zero.', field: fieldId.servings })
   }
-  draft.ingredients.forEach((ingredient) => {
+  const sourceUrl = draft.sourceUrl.trim()
+  if (sourceUrl !== '' && !isWebAddress(sourceUrl)) {
+    found.push({ message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl })
+  }
+  filledIngredients(draft.ingredients).forEach((ingredient) => {
     const quantity = ingredient.quantity.trim()
-    if (ingredient.name.trim() === '') found.push({ message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') })
+    if (ingredient.name.trim() === '') found.push({ message: 'Name the Ingredient.', field: fieldId.ingredient(ingredient, 'name') })
     if (quantity !== '' && parseQuantity(quantity) === undefined) {
-      found.push({ message: 'Enter a number above zero.', field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'Enter a number or fraction above zero, e.g. 1 1/2.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
     if (ingredient.unit !== '' && quantity === '') {
-      found.push({ message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') })
+      found.push({ message: 'Enter a quantity, or clear the unit.', field: fieldId.ingredient(ingredient, 'quantity') })
     }
   })
   return found
@@ -225,7 +265,7 @@ export function recipeOf(draft: RecipeDraft, base?: Recipe): Recipe {
   return {
     ...kept,
     title: draft.title.trim(),
-    ingredients: draft.ingredients.map(ingredientOf),
+    ingredients: filledIngredients(draft.ingredients).map(ingredientOf),
     prepSteps: writtenSteps(draft.prepSteps),
     steps: writtenSteps(draft.steps),
     ...optional('servings', servings === '' ? undefined : Number(servings)),
@@ -253,11 +293,12 @@ export function without<T>(list: readonly T[], index: number): T[] {
   return list.filter((_, i) => i !== index)
 }
 
-/** The ids of the fields whose own value differs between two drafts of the same Recipe; a unit change counts for its quantity field too, which carries "A unit needs a quantity.". */
+/** The ids of the fields whose own value differs between two drafts of the same Recipe; a unit change counts for its quantity field too, which carries the unit-without-quantity error. */
 export function editedFields(before: RecipeDraft, after: RecipeDraft): string[] {
   const edited: string[] = []
   if (before.title !== after.title) edited.push(fieldId.title)
   if (before.servings !== after.servings) edited.push(fieldId.servings)
+  if (before.sourceUrl !== after.sourceUrl) edited.push(fieldId.sourceUrl)
   for (const ingredient of after.ingredients) {
     const was = before.ingredients.find((candidate) => candidate.key === ingredient.key)
     if (was === undefined) continue
