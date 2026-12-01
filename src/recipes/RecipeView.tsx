@@ -101,7 +101,7 @@ function flag(status: IngredientStatus): Flag | null {
   }
 }
 
-/** How each unit is written after a quantity other than 1; abbreviations stay as they are. */
+/** How each unit is written when `unitText` calls for the plural; abbreviations stay as they are. */
 const PLURAL_UNIT: Record<recipes.IngredientUnit, string> = {
   g: 'g',
   kg: 'kg',
