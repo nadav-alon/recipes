@@ -348,3 +348,7 @@ main.screen.sign-in {
 .held-save {
   display: contents;
 }
+
+.wanted-offline-note {
+  color: var(--md-sys-color-on-surface-variant);
+}

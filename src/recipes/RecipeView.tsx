@@ -7,8 +7,9 @@ import { Button } from 'household-ui/ui/Button.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
-import { useOnline } from '../connectivity/connectivity.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
+import { useUniqueId } from 'household-ui/ui/useUniqueId.ts'
+import { useOnline } from '../connectivity/connectivity.tsx'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
@@ -273,6 +274,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
   }
 
   const online = useOnline()
+  const offlineNoteId = useUniqueId()
   const [wantedPending, setWantedPending] = useState(false)
   const toggleWanted = () => {
     if (wantedPending) return
@@ -331,8 +333,18 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
           </Button>
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
-        <Switch label="Want to make" checked={isWanted(recipe)} disabled={wantedPending || !online} onChange={toggleWanted} />
-        {!online && <p class="wanted-offline-note">Needs a connection</p>}
+        <Switch
+          label="Want to make"
+          checked={isWanted(recipe)}
+          disabled={wantedPending || !online}
+          aria-describedby={online ? undefined : offlineNoteId}
+          onChange={toggleWanted}
+        />
+        {!online && (
+          <p id={offlineNoteId} class="wanted-offline-note">
+            Needs a connection
+          </p>
+        )}
         {recipe.servings !== undefined && <p>Servings: {recipe.servings}</p>}
         {recipe.sourceUrl !== undefined && (
           <p>
