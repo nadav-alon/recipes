@@ -43,7 +43,7 @@ describe('fieldProblems', () => {
   it.each(['Infinity', '1e400', '0x10', '1e2', '-1', '0', 'abc', '1/0', '0/2', '1 0/2', '1/', '/2', '1/2/3', '1.5/2', '-1/2', '½½', '½1', '-½', '1/2½', '0½½', `${'9'.repeat(400)}½`])('rejects the quantity %s, about the quantity field', (quantity) => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', quantity }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
-      { message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Enter a number or fraction above zero, e.g. 1 1/2.', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 
@@ -61,10 +61,10 @@ describe('fieldProblems', () => {
     expect(fieldProblems(draftWithQuantity(quantity))).toEqual([])
   })
 
-  it('says a unit needs a quantity, about the quantity field', () => {
+  it('asks for a quantity when a unit is set, about the quantity field', () => {
     const ingredient = { ...emptyIngredient(), name: 'Salt', unit: 'g' as const }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [ingredient] })).toEqual([
-      { message: 'A unit needs a quantity.', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Enter a quantity, or clear the unit.', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 
@@ -81,7 +81,7 @@ describe('fieldProblems', () => {
     ['Assumed mark', { link: { kind: 'assumed' as const } }],
   ])('still needs a name when only the %s is filled', (_what, filled) => {
     const row = { ...emptyIngredient(), ...filled }
-    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).map((p) => p.message)).toContain('Needs a name.')
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).map((p) => p.message)).toContain('Name the Ingredient.')
     expect(recipeOf({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).ingredients).toHaveLength(1)
   })
 
@@ -89,9 +89,9 @@ describe('fieldProblems', () => {
     const ingredient = { ...emptyIngredient(), quantity: '-2' }
     const draft = { ...emptyDraft(), title: 'Soup', servings: '1.5', ingredients: [ingredient] }
     expect(fieldProblems(draft)).toEqual([
-      { message: 'Servings must be a whole number above zero.', field: fieldId.servings },
-      { message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') },
-      { message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') },
+      { message: 'Enter a whole number above zero.', field: fieldId.servings },
+      { message: 'Name the Ingredient.', field: fieldId.ingredient(ingredient, 'name') },
+      { message: 'Enter a number or fraction above zero, e.g. 1 1/2.', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
 
