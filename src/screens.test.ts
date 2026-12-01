@@ -72,6 +72,12 @@ describe('Ingredient flag colours', () => {
   })
 })
 
+describe('Editor section Add button', () => {
+  it('hugs its label at the start of the column', () => {
+    expect(rule('\\.editor-section > \\.ui-button,\\s*\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+  })
+})
+
 describe('Row card', () => {
   it('is outlined in a theme colour-role token, with a gap between consecutive cards', () => {
     const card = rule('\\.row-card')
@@ -89,8 +95,20 @@ describe('Row card', () => {
 
   it("keeps the card's gap the only space between its children, and its buttons their width", () => {
     expect(css).toMatch(/\.row-card > p,\s*\.row-card > ul\s*\{[^}]*margin:\s*0/)
-    expect(rule('\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+    expect(rule('\\.editor-section > \\.ui-button,\\s*\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
     expect(rule('\\.catalogue-hand-off')).not.toMatch(/margin/)
+  })
+
+  it('pads 16px, the spacing-4 step', () => {
+    expect(rule('\\.row-card')).toMatch(/padding:\s*var\(--md-sys-spacing-4\)/)
+  })
+
+  it('sets the title, which a step shares, in the title-medium tokens', () => {
+    const title = rule('\\.row-card-title')
+    for (const part of ['size', 'weight', 'line-height', 'tracking']) {
+      expect(title).toMatch(new RegExp(`var\\(--md-sys-typescale-title-medium-${part}\\)`))
+    }
+    expect(title).not.toMatch(/font-weight:\s*\d/)
   })
 
   it('puts the name and the row controls on one line in the header', () => {
@@ -220,14 +238,15 @@ describe('room for the floating New Recipe button', () => {
 })
 
 describe('Pill', () => {
-  it('takes its padding, corner radius and type size from one rule, with no copy on the flag or the Wanted tag', () => {
+  it('takes its padding, corner radius and label-medium type role from one rule, with no copy on the flag or the Wanted tag', () => {
     const pill = rule('\\.pill')
-    expect(pill).toMatch(/padding:\s*0 var\(--md-sys-spacing-2\)/)
-    expect(pill).toMatch(/line-height:\s*1\.5/)
+    expect(pill).toMatch(/padding:\s*var\(--md-sys-spacing-1\) var\(--md-sys-spacing-2\)/)
+    expect(pill).toMatch(/line-height:\s*var\(--md-sys-typescale-label-medium-line-height\)/)
+    expect(pill).toMatch(/font-weight:\s*var\(--md-sys-typescale-label-medium-weight\)/)
     expect(pill).toMatch(/border-radius:\s*var\(--md-sys-shape-corner-extra-small\)/)
     expect(pill).toMatch(/font-size:\s*var\(--md-sys-typescale-label-medium-size\)/)
     for (const selector of ['\\.ingredient-flag', '\\.wanted-tag']) {
-      expect(rulesStarting(selector)).not.toMatch(/padding:|border-radius:|font-size:|line-height:/)
+      expect(rulesStarting(selector)).not.toMatch(/padding:|border-radius:|font-size:|line-height:|font-weight:/)
     }
   })
 
