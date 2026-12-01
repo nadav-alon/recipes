@@ -28,6 +28,15 @@ describe('fieldProblems', () => {
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: '' })).toEqual([])
   })
 
+  it('names the Source URL field for addresses that are not http(s)', () => {
+    for (const sourceUrl of ['javascript:alert(1)', 'data:text/html,x', 'mailto:a@b.c']) {
+      expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl })).toEqual([
+        { message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl },
+      ])
+    }
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: ' http://example.com ' })).toEqual([])
+  })
+
   it('reports the Source URL as edited when it changes', () => {
     expect(editedFields(emptyDraft(), { ...emptyDraft(), sourceUrl: 'x' })).toEqual([fieldId.sourceUrl])
   })
