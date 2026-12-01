@@ -3,7 +3,7 @@ import type { ItemsPort } from '../items/items-port.ts'
 import { useItemsById } from '../items/use-items-by-id.ts'
 import type { RecipeStore } from '../recipes/recipe-store.ts'
 import { useRecipeEntries } from '../recipes/use-recipe-entries.ts'
-import { differingItemName, isWanted, type ItemsById } from '../recipes/makeability.ts'
+import { ingredientLabel, isWanted, type ItemsById } from '../recipes/makeability.ts'
 import { navigate, NEW_RECIPE_HREF, recipeHref } from '../routes.ts'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
@@ -144,8 +144,7 @@ function missingNames({ missingIngredients }: ClassifiedEntry['classification'],
   return missingIngredients
     .map(({ ingredient, reason }) => {
       if (reason === 'item soft-deleted') return `${ingredient.name} (Item deleted)`
-      const itemName = differingItemName(ingredient, items)
-      return itemName === undefined ? ingredient.name : `${ingredient.name} (${itemName})`
+      return ingredientLabel(ingredient, items)
     })
     .join(', ')
 }

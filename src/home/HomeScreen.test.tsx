@@ -171,7 +171,7 @@ describe('HomeScreen', () => {
         itemsPort={fakeItemsPort([tomatoes])}
       />,
     )
-    expect(screen.getByRole('link', { name: /^Salad/ })).toHaveTextContent('Missing 1: Tom (Tomatoes)')
+    expect(screen.getByRole('link', { name: /^Salad/ })).toHaveTextContent('Missing 1: Tom (Item: Tomatoes)')
     expect(screen.getByRole('link', { name: /^Soup/ })).toHaveTextContent(/^SoupMissing 1: tomatoes$/)
   })
 
