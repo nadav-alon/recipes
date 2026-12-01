@@ -706,6 +706,22 @@ describe('RecipeEditor creating', () => {
     expect(screen.queryByRole('textbox', { name: 'Prep Step 1' })).toBeNull()
   })
 
+  it('saves a Recipe leaving out a wholly empty Ingredient row, and reopens without it', async () => {
+    const store = fakeRecipeStore()
+    const onSaved = vi.fn()
+    const { unmount } = render(<RecipeEditor store={store} itemsPort={itemsPort()} onSaved={onSaved} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(stored(store)[0].recipe.ingredients).toEqual([])
+
+    unmount()
+    render(<RecipeEditor store={store} itemsPort={itemsPort()} entry={stored(store)[0]} />)
+    expect(screen.queryByRole('button', { name: /Remove Ingredient/ })).toBeNull()
+  })
+
   it('reports the new Recipe\'s id once the store has created it', async () => {
     const store = fakeRecipeStore()
     const onCreated = vi.fn()
