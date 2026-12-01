@@ -370,3 +370,9 @@ describe('Recipe view section spacing', () => {
     expect(rule('\\.recipe-view')).not.toMatch(/gap:/)
   })
 })
+
+describe('floating button on desktop', () => {
+  it('ends at the content column, which starts at the bar title: the app root wears household-ui\'s shell-content-start', () => {
+    expect(readFileSync('index.html', 'utf8')).toMatch(/<div id="app" class="shell-content-start">/)
+  })
+})
