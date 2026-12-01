@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/preact'
+import { render, screen, waitFor, within } from '@testing-library/preact'
 import { fireEvent } from '@testing-library/preact'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FirebaseClient } from 'data-platform/client'
@@ -128,6 +128,19 @@ describe('AuthGate first membership check', () => {
     renderGate()
     mocks.listener!(user)
     expect(await screen.findByRole('progressbar', { name: 'Checking your Household' })).toBeInTheDocument()
+  })
+
+  it('shows the label as visible text under an app bar while the check is pending', async () => {
+    mocks.householdExists.mockReturnValue(new Promise(() => {}))
+    renderGate()
+    mocks.listener!(user)
+    await screen.findByRole('progressbar', { name: 'Checking your Household' })
+    expect(screen.getByText('Checking your Household')).toBeVisible()
+    const banner = screen.getByRole('banner')
+    expect(within(banner).getByRole('heading', { name: 'Recipes' })).toBeInTheDocument()
+    const main = screen.getByRole('main')
+    expect(banner.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(main).getByRole('progressbar', { name: 'Checking your Household' })).toBeInTheDocument()
   })
 
   it('does not claim to check the Household before anyone is known to be signed in', () => {

@@ -273,7 +273,7 @@ main.screen.sign-in .ui-button {
   min-block-size: 100dvh;
 }
 
-/* A screen waiting for its data: the progress indicator, centred in the body under the app bar. */
+/* A screen waiting for its data: the progress indicator (and, where shown, its label), centred in the body under the app bar. */
 .screen--loading {
   display: grid;
   place-items: center;
