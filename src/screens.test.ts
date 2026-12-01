@@ -174,8 +174,8 @@ describe('step text in the recipe view', () => {
 const ruleOf = (name: string) => new RegExp(`(?:^|\\})[^{}]*\\.${name}\\s*(?:,[^{}]*)?\\{[^}]*\\}`).exec(css)?.[0] ?? ''
 
 describe.each(['catalogue-hand-off-link', 'source-link'])('the .%s text-action link', (name) => {
-  it("makes its button at least 48px tall, leaving its spacing to the card's gap", () => {
-    expect(ruleOf(name)).toMatch(/min-height:\s*3rem/)
+  it("sets no min-height, leaving the 48px target to the kit's .ui-button", () => {
+    expect(ruleOf(name)).not.toMatch(/min-height/)
   })
 
   it('has no underline on its link', () => {

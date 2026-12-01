@@ -168,10 +168,9 @@ textarea {
   margin: 0;
 }
 
-/* A link themed as a text action drops the underline a button does not have and keeps the 48px target a button has: the Catalogue hand-off (the picker's and the Recipe view's are the same link) and the Recipe's Source. */
+/* A link themed as a text action drops the underline a button does not have and leaves its 48px target to the kit's `.ui-button`: the Catalogue hand-off (the picker's and the Recipe view's are the same link) and the Recipe's Source. */
 .catalogue-hand-off-link,
 .source-link {
-  min-height: 3rem;
   text-decoration: none;
 }
 
