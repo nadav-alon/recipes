@@ -12,6 +12,7 @@ import { Button } from 'household-ui/ui/Button.tsx'
 import { CentredCard } from 'household-ui/ui/CentredCard.tsx'
 import { MemberContext, SignOutButton } from './account.tsx'
 import { ProgressIndicator } from 'household-ui/ui/ProgressIndicator.tsx'
+import { LoadingScreen } from '../shell/LoadingScreen.tsx'
 import { catalogueUrl } from '../catalogue-url.ts'
 
 export type AuthGateProps = {
@@ -89,9 +90,7 @@ export function AuthGate({ client, children }: AuthGateProps) {
 
     case 'checking':
       return (
-        <main class="gate-progress">
-          <ProgressIndicator variant="circular" label={CHECKING_LABEL} />
-        </main>
+        <LoadingScreen title="Recipes" label={CHECKING_LABEL} showLabel />
       )
 
     case 'signed-out':

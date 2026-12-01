@@ -130,6 +130,15 @@ describe('AuthGate first membership check', () => {
     expect(await screen.findByRole('progressbar', { name: 'Checking your Household' })).toBeInTheDocument()
   })
 
+  it('shows the label as visible text under an app bar while the check is pending', async () => {
+    mocks.householdExists.mockReturnValue(new Promise(() => {}))
+    renderGate()
+    mocks.listener!(user)
+    await screen.findByRole('progressbar', { name: 'Checking your Household' })
+    expect(screen.getByText('Checking your Household')).toBeVisible()
+    expect(screen.getByRole('banner')).toBeInTheDocument()
+  })
+
   it('does not claim to check the Household before anyone is known to be signed in', () => {
     renderGate()
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeInTheDocument()
