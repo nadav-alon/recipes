@@ -174,8 +174,13 @@ describe('step text in the recipe view', () => {
 const ruleOf = (name: string) => new RegExp(`(?:^|\\})[^{}]*\\.${name}\\s*(?:,[^{}]*)?\\{[^}]*\\}`).exec(css)?.[0] ?? ''
 
 describe.each(['catalogue-hand-off-link', 'source-link'])('the .%s text-action link', (name) => {
-  it("sets no min-height, leaving the 48px target to the kit's .ui-button", () => {
-    expect(ruleOf(name)).not.toMatch(/min-height/)
+  // The kit half rests on the ui-button class pins in src/recipes/RecipeView.test.tsx (two) and src/editor/RecipeEditor.test.tsx; don't delete them as unrelated.
+  it("sets no min-height in any rule, leaving the 48px target to the kit's .ui-button", () => {
+    const overrides = (css.match(/[^{}]+\{[^}]*\}/g) ?? []).filter((block) => {
+      const selector = block.slice(0, block.indexOf('{'))
+      return new RegExp(`\\.${name}(?![\\w-])`).test(selector) && /min-height/.test(block)
+    })
+    expect(overrides).toEqual([])
   })
 
   it('has no underline on its link', () => {
