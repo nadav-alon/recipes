@@ -64,13 +64,21 @@ describe('fieldProblems', () => {
     ])
   })
 
-  it('reports nothing for a wholly empty Ingredient row, but still needs a name when another field is filled', () => {
+  it('reports nothing for a wholly empty Ingredient row', () => {
     const blank = { ...emptyIngredient(), name: '  ' }
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [blank] })).toEqual([])
-    const noted = { ...emptyIngredient(), prepNote: 'diced' }
-    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [noted] })).toEqual([
-      { message: 'Needs a name.', field: fieldId.ingredient(noted, 'name') },
-    ])
+  })
+
+  it.each([
+    ['quantity', { quantity: '2' }],
+    ['unit', { unit: 'g' as const }],
+    ['prep note', { prepNote: 'diced' }],
+    ['linked Item', { link: { kind: 'linked' as const, itemId: core.itemId('beef') } }],
+    ['Assumed mark', { link: { kind: 'assumed' as const } }],
+  ])('still needs a name when only the %s is filled', (_what, filled) => {
+    const row = { ...emptyIngredient(), ...filled }
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).map((p) => p.message)).toContain('Needs a name.')
+    expect(recipeOf({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).ingredients).toHaveLength(1)
   })
 
   it('names the field of each problem, in the order the fields appear on the form', () => {
