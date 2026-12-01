@@ -270,8 +270,10 @@ describe('AuthGate account', () => {
     mocks.listener!(user)
     fireEvent.click(await screen.findByRole('button', { name: 'Account' }))
     const signOut = screen.getByRole('button', { name: 'Sign out' })
-    expect(signOut).toHaveClass('ui-button--text')
-    expect(signOut.closest('.ui-dialog-actions')).toBe(screen.getByRole('button', { name: 'Close' }).closest('.ui-dialog-actions'))
+    expect(signOut).toHaveClass('ui-button', 'ui-button--text')
+    const actions = screen.getByRole('button', { name: 'Close' }).closest('.ui-dialog-actions')
+    expect(actions).not.toBeNull()
+    expect(actions).toContainElement(signOut)
   })
 
   it('tells what it lets in who is signed in and how to sign out', async () => {
