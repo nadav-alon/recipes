@@ -262,7 +262,7 @@ describe('RecipeView actually out', () => {
 
   const watched = (state: core.State, itemId = 'flour', deleted = false): WatchedItem => ({
     id: id(itemId),
-    name: itemId,
+    name: itemId.charAt(0).toUpperCase() + itemId.slice(1),
     state,
     deleted,
   })
@@ -423,6 +423,13 @@ describe('RecipeView actually out', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('denied')
     expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as out(Undo)?$/)
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  })
+
+  it('names the Item, not the Ingredient, in the "marked as out" snackbar', async () => {
+    const port = fakeItemsPort([watched('enough', 'pasta')])
+    renderWith(port, { name: 'Spaghetti', itemId: id('pasta') })
+    await click(actuallyOut('Spaghetti'))
+    expect(screen.getByRole('status')).toHaveTextContent(/^Pasta marked as out(Undo)?$/)
   })
 
   it('restores the previous State on Undo', async () => {
