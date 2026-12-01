@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import type { core, recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
-import { showSnackbar, type SnackbarMessage } from 'household-ui/ui/Snackbar.tsx'
+import { showSnackbar } from 'household-ui/ui/Snackbar.tsx'
 import { Switch } from 'household-ui/ui/Switch.tsx'
 import type { ItemsPort } from '../items/items-port.ts'
 import { BackButton } from '../shell/BackButton.tsx'
@@ -43,8 +43,32 @@ interface MarkedOut extends ItemMarking {
   previous: core.State
 }
 
-function markedOutText(marking: MarkedOut): string {
-  return `${marking.ingredientName} marked as out`
+/**
+ * Puts a marked-out Item back, but only while it is still the `out` that marking set; a newer State is left alone.
+ * It reads the Item from the port when called, so it holds after the Recipe view is gone.
+ */
+function undoMarkedOut(itemsPort: ItemsPort, marking: MarkedOut): void {
+  let settled = false
+  let stop: (() => void) | undefined
+  const finish = () => {
+    settled = true
+    stop?.()
+  }
+  stop = itemsPort.watchItems(
+    (items) => {
+      if (settled) return
+      // The write starts before the watch ends, while the port still knows the Item's State.
+      if (items.find((item) => item.id === marking.itemId)?.state === 'out') {
+        itemsPort.setItemState(marking.itemId, marking.previous).catch((error: unknown) => showSnackbar({ text: messageOf(error) }))
+      }
+      finish()
+    },
+    (error) => {
+      if (!settled) showSnackbar({ text: messageOf(error) })
+      finish()
+    },
+  )
+  if (settled) stop()
 }
 
 const MISSING_REASON: Record<MissingReason, string> = {
@@ -203,40 +227,16 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       .finally(() => setWantedPending(false))
   }
 
-  const latestItems = useRef(items)
-  latestItems.current = items
-  // The snackbar outlives this view, and `latestItems` is frozen once the view is gone, so on leaving the view
-  // a "marked as out" message still showing is replaced by the same words without the Undo it could not honour.
-  const undoOffered = useRef<MarkedOut | null>(null)
-  useEffect(
-    () => () => {
-      const offered = undoOffered.current
-      if (offered !== null) showSnackbar({ text: markedOutText(offered) })
-    },
-    [],
-  )
-
   const markOut = (marking: MarkedOut) =>
-    setItemState(marking.itemId, 'out', () => {
-      const message: SnackbarMessage = {
-        text: markedOutText(marking),
-        action: {
-          label: 'Undo',
-          // Undo only restores while the Item is still the `out` this view set; a newer State is left alone.
-          onAction: () => {
-            undoOffered.current = null
-            if (latestItems.current.get(marking.itemId)?.state === 'out') setItemState(marking.itemId, marking.previous, () => {})
-          },
-        },
-        onDismiss: () => {
-          if (undoOffered.current === marking) undoOffered.current = null
-        },
-      }
-      undoOffered.current = marking
-      showSnackbar(message)
-    })
+    setItemState(marking.itemId, 'out', () =>
+      showSnackbar({
+        text: `${marking.ingredientName} marked as out`,
+        // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
+        action: { label: 'Undo', onAction: () => undoMarkedOut(itemsPort, marking) },
+      }),
+    )
 
-  // The snackbar shows one message at a time, so this replaces any "marked as out" Undo that is now dead.
+  // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
   const markNotOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, 'enough', () => showSnackbar({ text: `${marking.ingredientName} marked as not out` }))
 
