@@ -10,6 +10,8 @@ import type { WatchedItem } from '../items/items-port.ts'
 import { addToCatalogueHref } from '../routes.ts'
 import { RecipeView } from './RecipeView.tsx'
 import type { ItemsById } from './makeability.ts'
+import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
+import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
 import { expectAlertBanner } from '../test/alert-banner.ts'
 
 const id = (value: string) => value as core.ItemId
@@ -751,5 +753,23 @@ describe('RecipeView Want to make', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
     expectAlertBanner(await screen.findByRole('alert'), 'urgent')
     expect(screen.getByRole('alert')).toHaveTextContent('permission-denied')
+  })
+
+  it('disables the switch offline with "Needs a connection", and works again once back online', () => {
+    const calls: boolean[] = []
+    const source = fakeConnectivity(false)
+    render(
+      <ConnectivityProvider source={source}>
+        <RecipeView recipeId={rid} recipe={recipe({})} items={items} itemsPort={fakeItemsPort([])} {...defaults} onSetWanted={async (w) => void calls.push(w)} />
+      </ConnectivityProvider>,
+    )
+    const toggle = screen.getByRole('switch', { name: 'Want to make' })
+    expect(toggle).toBeDisabled()
+    expect(screen.getByText('Needs a connection')).toBeInTheDocument()
+    act(() => source.set(true))
+    expect(toggle).not.toBeDisabled()
+    expect(screen.queryByText('Needs a connection')).toBeNull()
+    fireEvent.click(toggle)
+    expect(calls).toEqual([true])
   })
 })
