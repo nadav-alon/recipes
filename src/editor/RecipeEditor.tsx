@@ -437,6 +437,8 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
   const needle = query.trim().toLowerCase()
   const pickable = items.filter((item) => !item.deleted && item.id !== linked)
   const matches = pickable.filter((item) => item.name.toLowerCase().includes(needle))
+  // With nothing matching, the full list stays under the message so the picker is never a dead end.
+  const listed = matches.length === 0 ? pickable : matches
   const close = () => {
     setOpen(false)
     setQuery('')
@@ -462,7 +464,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
             if (e.key === 'Enter') e.preventDefault()
           }}
         />
-        {needle !== '' && matches.length === 0 && (
+        {matches.length === 0 && (
           <p>
             No Items match.{' '}
             {handOff?.kind === 'save-first' && SAVE_FIRST_NOTE}
@@ -470,7 +472,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
           </p>
         )}
         <ul>
-          {matches.map((item) => (
+          {listed.map((item) => (
             <ListRow
               key={item.id}
               headline={item.name}

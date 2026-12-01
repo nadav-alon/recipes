@@ -942,6 +942,14 @@ describe('RecipeEditor item picker with no match', () => {
     expect(handOff.getAttribute('href')).toBe(screen.getByRole('link', { name: 'Add Ingredient 1 to Catalogue' }).getAttribute('href'))
   })
 
+  it('keeps the full list of Items under the message', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    openPicker('Ingredient 1')
+    fireEvent.input(search(), { target: { value: 'zzz' } })
+    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getAllByRole('button', { name: /^(Milk|Oat milk|Flour|Beef)/ }).length).toBeGreaterThan(0)
+  })
+
   it('says it without the hand-off where the editor cannot offer it', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
