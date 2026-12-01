@@ -324,6 +324,7 @@ describe('Recipe view section spacing', () => {
   })
 
   it('stands the sections 24px apart', () => {
-    expect(rule('\\.recipe-view')).toMatch(/gap:\s*var\(--md-sys-spacing-6\)/)
+    expect(rule('\\.recipe-view > section \\+ section')).toMatch(/margin-top:\s*var\(--md-sys-spacing-2\)/)
+    expect(rule('\\.recipe-view')).not.toMatch(/gap:/)
   })
 })

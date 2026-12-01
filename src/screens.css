@@ -289,9 +289,10 @@ main.screen.sign-in .ui-button {
   line-height: var(--md-sys-typescale-title-large-line-height);
 }
 
-/* The Recipe view's sections stand a spacing-6 step apart; inside a section the heading stands spacing-2 above its content. */
-.recipe-view {
-  gap: var(--md-sys-spacing-6);
+/* The Recipe view's sections stand a spacing-6 step apart (the screen's spacing-4 gap plus spacing-2 between neighbouring sections);
+   inside a section the heading stands spacing-2 above its content. Children that are not sections keep the screen's gap. */
+.recipe-view > section + section {
+  margin-top: var(--md-sys-spacing-2);
 }
 
 .recipe-view > section {
