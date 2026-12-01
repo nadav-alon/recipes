@@ -149,6 +149,12 @@ textarea {
   text-decoration: none;
 }
 
+/* The Recipe's Source is a link themed as a text action: no underline, and the 48px target a button has. */
+.source-link {
+  min-height: 3rem;
+  text-decoration: none;
+}
+
 /* The signed-out screen: the app's line and its one action, centred, with a tap target of at least 48px. */
 main.screen.sign-in {
   align-items: center;
