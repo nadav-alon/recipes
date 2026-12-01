@@ -288,12 +288,6 @@ main.screen.sign-in {
   color: var(--md-sys-color-on-secondary-container);
 }
 
-.gate-progress {
-  display: grid;
-  place-items: center;
-  min-block-size: 100dvh;
-}
-
 /* A screen waiting for its data: the progress indicator (and, where shown, its label), centred in the body under the app bar. */
 .screen--loading {
   display: grid;
