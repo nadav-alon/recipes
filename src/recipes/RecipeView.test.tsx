@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { SnackbarHost } from 'household-ui/ui/Snackbar.tsx'
 import { resetSnackbar } from 'household-ui/testing/snackbar.ts'
 import { recipes, type core } from 'data-platform'
-import { fakeItemsPort, type FakeItemsPort } from '../items/fake-items-port.ts'
+import { ConnectivityProvider } from '../connectivity/connectivity.tsx'
+import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
+import { fakeItemsPort,type FakeItemsPort } from '../items/fake-items-port.ts'
 import type { WatchedItem } from '../items/items-port.ts'
 import { addToCatalogueHref } from '../routes.ts'
 import { RecipeView } from './RecipeView.tsx'
@@ -751,5 +753,24 @@ describe('RecipeView Want to make', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Want to make' }))
     expectAlertBanner(await screen.findByRole('alert'), 'urgent')
     expect(screen.getByRole('alert')).toHaveTextContent('permission-denied')
+  })
+
+  it('disables the switch offline with "Needs a connection", and works again once back online', () => {
+    const calls: boolean[] = []
+    const source = fakeConnectivity(false)
+    render(
+      <ConnectivityProvider source={source}>
+        <RecipeView recipeId={rid} recipe={recipe({})} items={items} itemsPort={fakeItemsPort([])} {...defaults} onSetWanted={async (w) => void calls.push(w)} />
+      </ConnectivityProvider>,
+    )
+    const toggle = screen.getByRole('switch', { name: 'Want to make' })
+    expect(toggle).toBeDisabled()
+    expect(toggle).toHaveAccessibleDescription('Needs a connection')
+    act(() => source.set(true))
+    expect(toggle).not.toBeDisabled()
+    expect(toggle).not.toHaveAccessibleDescription()
+    expect(screen.queryByText('Needs a connection')).toBeNull()
+    fireEvent.click(toggle)
+    expect(calls).toEqual([true])
   })
 })
