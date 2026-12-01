@@ -89,7 +89,7 @@ describe('fieldProblems', () => {
     const ingredient = { ...emptyIngredient(), quantity: '-2' }
     const draft = { ...emptyDraft(), title: 'Soup', servings: '1.5', ingredients: [ingredient] }
     expect(fieldProblems(draft)).toEqual([
-      { message: 'Servings must be a whole number above zero.', field: fieldId.servings },
+      { message: 'Enter a whole number above zero.', field: fieldId.servings },
       { message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') },
       { message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') },
     ])

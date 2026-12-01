@@ -170,7 +170,7 @@ export function fieldProblems(draft: RecipeDraft): Problem[] {
   if (draft.title.trim() === '') found.push({ message: 'Give the Recipe a title.', field: fieldId.title })
   const servings = draft.servings.trim()
   if (servings !== '' && !(Number.isInteger(Number(servings)) && Number(servings) > 0)) {
-    found.push({ message: 'Servings must be a whole number above zero.', field: fieldId.servings })
+    found.push({ message: 'Enter a whole number above zero.', field: fieldId.servings })
   }
   const sourceUrl = draft.sourceUrl.trim()
   if (sourceUrl !== '' && !URL.canParse(sourceUrl)) {
