@@ -913,13 +913,13 @@ describe('RecipeEditor item picker search bar', () => {
 })
 
 describe('RecipeEditor item picker without an Ingredient name', () => {
-  it('opens with an empty search listing nothing', () => {
+  it('opens with an empty search listing every pickable Item', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add Ingredient' }))
     openPicker('Ingredient 1')
     expect(search()).toHaveValue('')
     expect(screen.getByRole('dialog', { name: 'Choose an Item for Ingredient 1' })).toBeInTheDocument()
-    expect(within(screen.getByRole('dialog')).queryAllByRole('button', { name: /^(Milk|Oat milk|Flour|Beef)$/ })).toHaveLength(0)
+    expect(within(screen.getByRole('dialog')).getAllByRole('button', { name: /^(Milk|Oat milk|Flour|Beef)/ }).length).toBeGreaterThan(0)
   })
 })
 

@@ -435,10 +435,8 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
     if (open) document.getElementById(searchId)?.focus()
   }, [open, searchId])
   const needle = query.trim().toLowerCase()
-  const matches =
-    needle === ''
-      ? []
-      : items.filter((item) => !item.deleted && item.id !== linked && item.name.toLowerCase().includes(needle))
+  const pickable = items.filter((item) => !item.deleted && item.id !== linked)
+  const matches = pickable.filter((item) => item.name.toLowerCase().includes(needle))
   const close = () => {
     setOpen(false)
     setQuery('')
