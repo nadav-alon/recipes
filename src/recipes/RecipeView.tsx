@@ -113,10 +113,10 @@ const PLURAL_UNIT: Record<recipes.IngredientUnit, string> = {
   piece: 'pieces',
 }
 
-/** The unit as written after `quantity`: plural unless the quantity is exactly 1; nothing without a quantity or a unit. */
+/** The unit as written after `quantity`: singular for a quantity above 0 up to and including 1, plural otherwise; nothing without a quantity or a unit. */
 function unitText(unit: recipes.IngredientUnit | undefined, quantity: number | undefined): string | undefined {
   if (unit === undefined || quantity === undefined) return undefined
-  return quantity === 1 ? unit : PLURAL_UNIT[unit]
+  return quantity > 0 && quantity <= 1 ? unit : PLURAL_UNIT[unit]
 }
 
 /** The fraction characters a quantity's fractional part is written as. */
