@@ -227,18 +227,25 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       .finally(() => setWantedPending(false))
   }
 
+  // The State each Item had before it was marked out in this view; an Item out for any other reason is absent.
+  const stateBeforeOut = useRef<Map<core.ItemId, core.State>>(new Map())
+
   const markOut = (marking: MarkedOut) =>
-    setItemState(marking.itemId, 'out', () =>
+    setItemState(marking.itemId, 'out', () => {
+      stateBeforeOut.current.set(marking.itemId, marking.previous)
       showSnackbar({
         text: `${marking.ingredientName} marked as out`,
         // The snackbar outlives this view, so Undo does not depend on it: it checks the Item when tapped.
         action: { label: 'Undo', onAction: () => undoMarkedOut(itemsPort, marking) },
-      }),
-    )
+      })
+    })
 
   // The snackbar shows one message at a time, so this replaces any "marked as out" Undo.
   const markNotOut = (marking: ItemMarking) =>
-    setItemState(marking.itemId, 'enough', () => showSnackbar({ text: `${marking.ingredientName} marked as not out` }))
+    setItemState(marking.itemId, stateBeforeOut.current.get(marking.itemId) ?? 'enough', () => {
+      stateBeforeOut.current.delete(marking.itemId)
+      showSnackbar({ text: `${marking.ingredientName} marked as not out` })
+    })
 
   return (
     <TopAppBar title={recipe.title}>
