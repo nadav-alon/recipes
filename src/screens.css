@@ -1,4 +1,4 @@
-/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one centred column that never outgrows the viewport. */
+/* Layout shared by the screens inside the app's top app bar (the pre-Household screens sit on household-ui's CentredCard instead), written for a 360px phone first: one column that never outgrows the viewport, centred on a phone and starting at the bar title from 600px. */
 .screen {
   box-sizing: border-box;
   display: flex;
