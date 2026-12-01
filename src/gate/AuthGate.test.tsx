@@ -259,6 +259,21 @@ describe('AuthGate Sign out', () => {
 })
 
 describe('AuthGate account', () => {
+  it('puts Sign out in the dialog action row as a text button beside Close', async () => {
+    render(
+      <AuthGate client={client}>
+        <TopAppBar title="Home">
+          <AccountAction />
+        </TopAppBar>
+      </AuthGate>,
+    )
+    mocks.listener!(user)
+    fireEvent.click(await screen.findByRole('button', { name: 'Account' }))
+    const signOut = screen.getByRole('button', { name: 'Sign out' })
+    expect(signOut).toHaveClass('ui-button--text')
+    expect(signOut.closest('.ui-dialog-actions')).toBe(screen.getByRole('button', { name: 'Close' }).closest('.ui-dialog-actions'))
+  })
+
   it('tells what it lets in who is signed in and how to sign out', async () => {
     render(
       <AuthGate client={client}>

@@ -29,8 +29,10 @@ export function AccountAction() {
       <IconButton symbol={AccountCircle} label="Account" onClick={() => setOpen(true)} />
       <Dialog open={open} title="Account" onClose={close}>
         <p>{member.email}</p>
-        <SignOutButton onClick={member.signOut} />
         <DialogActions>
+          <Button variant="text" onClick={member.signOut}>
+            Sign out
+          </Button>
           <Button variant="text" onClick={close}>
             Close
           </Button>
