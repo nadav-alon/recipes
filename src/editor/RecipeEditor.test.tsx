@@ -45,7 +45,7 @@ const SCHEMA_REFUSED = {
 } as unknown as RecipeEntry
 /** The header of an Ingredient's card: its name and its Move and Remove controls. */
 const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.row-card-header')
-const openPicker = (row: string) => fireEvent.click(screen.getByRole('button', { name: `Choose Item for ${row}` }))
+const openPicker = (row: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^(Choose|Change) Item for ${row}$`) }))
 const pickerRow = (name: string) => screen.getByRole('button', { name })
 const search = () => within(screen.getByRole('dialog')).getByLabelText('Search Items')
 
@@ -474,9 +474,17 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     return stored(store)[0].recipe.ingredients
   }
 
-  it("shows Unlink and Choose Item as the visible text of buttons that still name the row", () => {
+  it("shows Unlink and Change Item as the visible text of buttons that still name the row", () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expect(screen.getByRole('button', { name: 'Unlink Ingredient 1' })).toHaveTextContent(/^Unlink$/)
+    expect(screen.getByRole('button', { name: 'Change Item for Ingredient 1' })).toHaveTextContent(/^Change Item$/)
+  })
+
+  it('offers a linked Ingredient Change Item, and Choose Item again once unlinked', () => {
+    render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
+    expect(screen.getByRole('button', { name: 'Change Item for Ingredient 1' })).toHaveTextContent(/^Change Item$/)
+    expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink Ingredient 1' }))
     expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' })).toHaveTextContent(/^Choose Item$/)
   })
 
@@ -515,9 +523,9 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
   it('hides Choose Item while Assumed is ticked', () => {
     render(<RecipeEditor store={fakeRecipeStore([entry])} itemsPort={itemsPort()} entry={entry} />)
     expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 2' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Change Item for Ingredient 1' })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Ingredient 1 assumed'))
-    expect(screen.queryByRole('button', { name: 'Choose Item for Ingredient 1' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Change Item for Ingredient 1' })).toBeNull()
     fireEvent.click(screen.getByLabelText('Ingredient 2 assumed'))
     expect(screen.getByRole('button', { name: 'Choose Item for Ingredient 2' })).toBeTruthy()
   })
