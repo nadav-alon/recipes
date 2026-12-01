@@ -72,6 +72,12 @@ describe('Ingredient flag colours', () => {
   })
 })
 
+describe('Editor section Add button', () => {
+  it('hugs its label at the start of the column', () => {
+    expect(rule('\\.editor-section > \\.ui-button,\\s*\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+  })
+})
+
 describe('Row card', () => {
   it('is outlined in a theme colour-role token, with a gap between consecutive cards', () => {
     const card = rule('\\.row-card')
@@ -89,7 +95,7 @@ describe('Row card', () => {
 
   it("keeps the card's gap the only space between its children, and its buttons their width", () => {
     expect(css).toMatch(/\.row-card > p,\s*\.row-card > ul\s*\{[^}]*margin:\s*0/)
-    expect(rule('\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
+    expect(rule('\\.editor-section > \\.ui-button,\\s*\\.row-card > \\.ui-button')).toMatch(/align-self:\s*flex-start/)
     expect(rule('\\.catalogue-hand-off')).not.toMatch(/margin/)
   })
 
