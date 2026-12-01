@@ -423,8 +423,9 @@ interface ItemPickerProps {
 
 /**
  * A dialog that searches the live Items by name, showing each one's State, and offers each match to link to; it opens
- * with the search filled in with the Ingredient's name (empty, so listing nothing, when it has none) and closes once an
- * Item is picked. When nothing matches it says so and offers the Catalogue hand-off, or says to save the Recipe first.
+ * with the search filled in with the Ingredient's name (an empty search lists every pickable Item) and closes once an
+ * Item is picked. When a query matches nothing it says so above the full list and offers the Catalogue hand-off, or says
+ * to save the Recipe first.
  */
 function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerProps) {
   const [open, setOpen] = useState(false)
@@ -464,7 +465,7 @@ function ItemPicker({ label, name, handOff, items, linked, onPick }: ItemPickerP
             if (e.key === 'Enter') e.preventDefault()
           }}
         />
-        {matches.length === 0 && (
+        {needle !== '' && matches.length === 0 && (
           <p>
             No Items match.{' '}
             {handOff?.kind === 'save-first' && SAVE_FIRST_NOTE}

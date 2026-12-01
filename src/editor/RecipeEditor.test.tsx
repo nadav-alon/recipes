@@ -48,6 +48,11 @@ const headerOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.row-ca
 const openPicker = (row: string, action: 'Choose' | 'Change' = 'Choose') =>
   fireEvent.click(screen.getByRole('button', { name: `${action} Item for ${row}` }))
 const pickerRow = (name: string) => screen.getByRole('button', { name })
+/** The names of the Items the open picker lists, in order. */
+const listedItems = () =>
+  within(screen.getByRole('dialog'))
+    .getAllByRole('button', { name: /^(Milk|Oat milk|Flour|Beef)$/ })
+    .map((b) => b.textContent)
 const search = () => within(screen.getByRole('dialog')).getByLabelText('Search Items')
 
 function stored(store: ReturnType<typeof fakeRecipeStore>): RecipeEntry[] {
@@ -381,6 +386,8 @@ describe('RecipeEditor linking an Ingredient to an Item', () => {
     expect(screen.getAllByRole('button', { name: /^(Milk|Oat milk)$/ })).toHaveLength(2)
     fireEvent.input(search(), { target: { value: 'MILK' } })
     const dialog = within(screen.getByRole('dialog'))
+    expect(listedItems()).toEqual(['Milk', 'Oat milk'])
+    expect(dialog.queryByRole('button', { name: /^(Flour|Beef)$/ })).toBeNull()
     expect(dialog.getAllByRole('button', { name: /^(Milk|Oat milk)$/ }).map((b) => b.closest('li')?.textContent)).toEqual(['MilkRunning low', 'Oat milk'])
     expect(dialog.getByText('Running low')).toHaveClass('pill', 'ingredient-flag', 'ingredient-flag--running-low')
     fireEvent.input(search(), { target: { value: 'flour' } })
@@ -461,7 +468,8 @@ describe('RecipeEditor unlinking and marking Assumed', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} entry={entryOf('beef')} />)
     openPicker('Ingredient 1', 'Change')
     fireEvent.input(search(), { target: { value: 'b' } })
-    expect(screen.queryByRole('button', { name: /^Link Ingredient 1 to Beef/ })).toBeNull()
+    expect(screen.getByText(/No Items match/)).toBeInTheDocument()
+    expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour'])
   })
 
   const beef = { name: 'Beef', itemId: core.itemId('beef'), quantity: 500, unit: 'g' as const }
@@ -919,7 +927,7 @@ describe('RecipeEditor item picker without an Ingredient name', () => {
     openPicker('Ingredient 1')
     expect(search()).toHaveValue('')
     expect(screen.getByRole('dialog', { name: 'Choose an Item for Ingredient 1' })).toBeInTheDocument()
-    expect(within(screen.getByRole('dialog')).getAllByRole('button', { name: /^(Milk|Oat milk|Flour|Beef)/ }).length).toBeGreaterThan(0)
+    expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour', 'Beef'])
   })
 })
 
@@ -947,7 +955,9 @@ describe('RecipeEditor item picker with no match', () => {
     openPicker('Ingredient 1')
     fireEvent.input(search(), { target: { value: 'zzz' } })
     expect(screen.getByText(/No Items match/)).toBeInTheDocument()
-    expect(within(screen.getByRole('dialog')).getAllByRole('button', { name: /^(Milk|Oat milk|Flour|Beef)/ }).length).toBeGreaterThan(0)
+    expect(listedItems()).toEqual(['Milk', 'Oat milk', 'Flour', 'Beef'])
+    const list = within(screen.getByRole('dialog')).getByText('Flour').closest('ul')!
+    expect(screen.getByText(/No Items match/).compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('says it without the hand-off where the editor cannot offer it', () => {
