@@ -34,8 +34,8 @@ function messageOf(error: unknown): string {
 
 /** The Ingredient a tap was made on, and the Item behind it. */
 interface ItemMarking {
-  /** The name of the Ingredient that was marked; the Item is what changes State. */
-  ingredientName: string
+  /** The name of the Item whose State changes, which the snackbar names rather than the Ingredient. */
+  itemName: string
   itemId: core.ItemId
 }
 
@@ -197,8 +197,8 @@ function IngredientLine({
   const action =
     status.kind === 'at home' && itemId !== undefined && item !== undefined ? (
       itemAction('out', 'Actually out', () => onActuallyOut({ itemName: item.name, itemId, previous: item.state }))
-    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined ? (
-      itemAction('not out', 'Not out', () => onNotOut({ ingredientName: ingredient.name, itemId }))
+    ) : status.kind === 'missing' && status.reason === 'item out' && itemId !== undefined && item !== undefined ? (
+      itemAction('not out', 'Not out', () => onNotOut({ itemName: item.name, itemId }))
     ) : offersHandOff && catalogueHref !== undefined ? (
       <CatalogueHandOff href={catalogueHref} aria-label={`Add ${name} to Catalogue`}>
         Add to Catalogue
@@ -282,7 +282,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
   const markNotOut = (marking: ItemMarking) =>
     setItemState(marking.itemId, markedOut.current.get(marking.itemId)?.marking.previous ?? 'enough', () => {
       markedOut.current.delete(marking.itemId)
-      showSnackbar({ text: `${marking.ingredientName} marked as not out` })
+      showSnackbar({ text: `${marking.itemName} marked as not out` })
     })
 
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)

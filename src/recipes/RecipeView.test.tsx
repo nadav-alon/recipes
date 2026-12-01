@@ -405,7 +405,13 @@ describe('RecipeView actually out', () => {
     expect(port.stateHistory(id('flour'))).toEqual(['enough'])
     expect(noNotOut()).toBeNull()
     expect(actuallyOut()).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as not out$/)
+  })
+
+  it('names the Item, not the Ingredient, in the "marked as not out" message', async () => {
+    renderWith(fakeItemsPort([watched('out', 'pasta')]), { name: 'Spaghetti', itemId: id('pasta') })
+    await click(screen.getByRole('button', { name: 'Mark Spaghetti as not out' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/^pasta marked as not out$/)
   })
 
   it('restores Running low when "Not out" follows "Actually out" on a Running low Item', async () => {
@@ -519,7 +525,7 @@ describe('RecipeView actually out', () => {
     renderWith(port, flour)
     await click(actuallyOut())
     await click(notOut())
-    expect(screen.getByRole('status')).toHaveTextContent(/^Flour marked as not out$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^flour marked as not out$/)
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull()
   })
 
