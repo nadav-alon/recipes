@@ -20,6 +20,18 @@ const stew: Recipe = {
 }
 
 describe('fieldProblems', () => {
+  it('names the Source URL field when the URL is not a full web address, and accepts a blank or valid one', () => {
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: 'not a url' })).toEqual([
+      { message: 'Enter a full web address, such as https://example.com/soup.', field: fieldId.sourceUrl },
+    ])
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: ' https://example.com/soup ' })).toEqual([])
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', sourceUrl: '' })).toEqual([])
+  })
+
+  it('reports the Source URL as edited when it changes', () => {
+    expect(editedFields(emptyDraft(), { ...emptyDraft(), sourceUrl: 'x' })).toEqual([fieldId.sourceUrl])
+  })
+
   it('has none for a titled Recipe', () => {
     expect(fieldProblems({ ...emptyDraft(), title: 'Soup' })).toEqual([])
   })

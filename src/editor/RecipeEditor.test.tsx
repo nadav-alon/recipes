@@ -1009,6 +1009,28 @@ describe('RecipeEditor validation in place', () => {
     expect(scrolled.mock.contexts[0]).toBe(field('Title'))
   })
 
+  it('reports an invalid Source URL inline in the same Save as other problems, and focuses the first field in error', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Servings'), { target: { value: 'abc' } })
+    fireEvent.input(field('Source URL'), { target: { value: 'not a url' } })
+    save()
+
+    expect(field('Source URL')).toBeInvalid()
+    expect(field('Source URL')).toHaveAccessibleDescription('Enter a full web address, such as https://example.com/soup.')
+    expect(field('Servings')).toHaveAccessibleDescription('Servings must be a whole number above zero.')
+    expect(field('Servings')).toHaveFocus()
+    expect(document.querySelector('form')).toHaveProperty('noValidate', true)
+  })
+
+  it('focuses an invalid Source URL when it is the only problem', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.input(field('Title'), { target: { value: 'Soup' } })
+    fireEvent.input(field('Source URL'), { target: { value: 'not a url' } })
+    save()
+    expect(field('Source URL')).toHaveFocus()
+  })
+
   it('shows each field problem once, under its field, with no summary list', () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
     fireEvent.input(field('Servings'), { target: { value: 'abc' } })
