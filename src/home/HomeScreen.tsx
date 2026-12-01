@@ -10,6 +10,7 @@ import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Fab } from 'household-ui/ui/Fab.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
+import { SectionHeading } from 'household-ui/ui/SectionHeading.tsx'
 import { TextField } from 'household-ui/ui/TextField.tsx'
 import ChevronRight from '~icons/material-symbols/chevron-right'
 import Add from '~icons/material-symbols/add'
@@ -110,7 +111,9 @@ function Section({ title, list, empty, missingItems }: SectionProps) {
   const headingId = `home-${title.replace(/ /g, '-')}`
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId}>{title}</h2>
+      <SectionHeading level={2} id={headingId}>
+        {title}
+      </SectionHeading>
       {list.length === 0 && <p>{empty}</p>}
       <ul>
         {list.map(({ entry, classification }) => {
