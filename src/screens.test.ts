@@ -151,13 +151,16 @@ describe('step text in the recipe view', () => {
   })
 })
 
-describe('Catalogue hand-off in the editor', () => {
-  it('makes its button at least 48px tall, leaving its spacing to the card\'s gap', () => {
-    expect(rule('\\.catalogue-hand-off-link')).toMatch(/min-height:\s*3rem/)
+// A rule whose selector list may group the class with others, as the text-action links are.
+const ruleOf = (name: string) => new RegExp(`(?:^|\\})[^{}]*\\.${name}\\s*(?:,[^{}]*)?\\{[^}]*\\}`).exec(css)?.[0] ?? ''
+
+describe.each(['catalogue-hand-off-link', 'source-link'])('the .%s text-action link', (name) => {
+  it("makes its button at least 48px tall, leaving its spacing to the card's gap", () => {
+    expect(ruleOf(name)).toMatch(/min-height:\s*3rem/)
   })
 
   it('has no underline on its link', () => {
-    expect(rule('\\.catalogue-hand-off-link')).toMatch(/text-decoration:\s*none/)
+    expect(ruleOf(name)).toMatch(/text-decoration:\s*none/)
   })
 })
 

@@ -255,6 +255,8 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       showSnackbar({ text: `${marking.ingredientName} marked as not out` })
     })
 
+  const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
+
   return (
     <TopAppBar title={recipe.title}>
       <article class="screen recipe-view">
@@ -272,8 +274,14 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
         {recipe.servings !== undefined && <p>Servings: {recipe.servings}</p>}
         {recipe.sourceUrl !== undefined && (
           <p>
-            <a href={recipe.sourceUrl} target="_blank" rel="noopener">
-              Source
+            <a
+              href={recipe.sourceUrl}
+              target="_blank"
+              rel="noopener"
+              class="ui-button ui-button--text source-link"
+              aria-label={`Source, ${host}, opens in a new tab`}
+            >
+              {host} <span aria-hidden="true">↗</span>
             </a>
           </p>
         )}
@@ -317,4 +325,13 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
       </article>
     </TopAppBar>
   )
+}
+
+/** The host of a Recipe's Source URL; the URL as written when it does not parse. */
+function sourceHost(sourceUrl: string): string {
+  try {
+    return new URL(sourceUrl).host
+  } catch {
+    return sourceUrl
+  }
 }
