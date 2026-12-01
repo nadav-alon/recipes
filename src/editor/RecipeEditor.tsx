@@ -215,7 +215,6 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
             value={draft.sourceUrl}
             onInput={(e) => change({ sourceUrl: e.currentTarget.value })}
           />
-          <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
           <EditorSection heading="Ingredients">
             <FieldError id="items-load-error" error={itemsFailed ? 'The Items could not be loaded, so Ingredients cannot be linked.' : undefined} />
             {draft.ingredients.map((ingredient, i) => (
@@ -247,6 +246,7 @@ export function RecipeEditor({ store, itemsPort, entry, initial, onSaved, onSave
           </EditorSection>
           <StepList label="Prep Step" heading="Prep Steps" steps={draft.prepSteps} idOf={fieldId.prepStep} fieldProps={fieldProps} onChange={(prepSteps) => change({ prepSteps })} onAddedKey={setAddedKey} />
           <StepList label="Step" heading="Steps" steps={draft.steps} idOf={fieldId.step} fieldProps={fieldProps} onChange={(steps) => change({ steps })} onAddedKey={setAddedKey} />
+          <TextArea label="Notes" value={draft.notes} onInput={(e) => change({ notes: e.currentTarget.value })} />
         </form>
       </TopAppBar>
     </>

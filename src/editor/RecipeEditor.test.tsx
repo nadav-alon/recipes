@@ -888,6 +888,17 @@ describe('RecipeEditor Ingredients', () => {
   })
 })
 
+describe('RecipeEditor field order', () => {
+  it('ends with Notes, after Steps', () => {
+    render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Step' }))
+    const firstStep = screen.getByRole('textbox', { name: 'Step 1' })
+    const notes = field('Notes')
+    const fields = [...notes.closest('form')!.querySelectorAll('input, textarea, select')]
+    expect(fields.slice(-2)).toEqual([firstStep, notes])
+  })
+})
+
 describe('RecipeEditor item picker search bar', () => {
   it("renders household-ui's SearchBar input, whose Clear search button empties the search", () => {
     render(<RecipeEditor store={fakeRecipeStore()} itemsPort={itemsPort()} />)
