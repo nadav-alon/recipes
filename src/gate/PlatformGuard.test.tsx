@@ -17,7 +17,7 @@ import { HOUSEHOLD_SETUP_DOC_URL, PlatformGuard } from './PlatformGuard.tsx'
 import { expectAlertBanner } from '../test/alert-banner.ts'
 
 const db = {} as Firestore
-const OUTDATED_MESSAGE = /This Household's data setup is out of date\./
+const OUTDATED_MESSAGE = /This Household's data setup is out of date\. Some things may not work until it is updated\./
 
 beforeEach(() => {
   mocks.data = undefined
