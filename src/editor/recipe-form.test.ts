@@ -81,7 +81,7 @@ describe('fieldProblems', () => {
     ['Assumed mark', { link: { kind: 'assumed' as const } }],
   ])('still needs a name when only the %s is filled', (_what, filled) => {
     const row = { ...emptyIngredient(), ...filled }
-    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).map((p) => p.message)).toContain('Needs a name.')
+    expect(fieldProblems({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).map((p) => p.message)).toContain('Name the Ingredient.')
     expect(recipeOf({ ...emptyDraft(), title: 'Soup', ingredients: [row] }).ingredients).toHaveLength(1)
   })
 
@@ -90,7 +90,7 @@ describe('fieldProblems', () => {
     const draft = { ...emptyDraft(), title: 'Soup', servings: '1.5', ingredients: [ingredient] }
     expect(fieldProblems(draft)).toEqual([
       { message: 'Enter a whole number above zero.', field: fieldId.servings },
-      { message: 'Needs a name.', field: fieldId.ingredient(ingredient, 'name') },
+      { message: 'Name the Ingredient.', field: fieldId.ingredient(ingredient, 'name') },
       { message: 'Enter a number or fraction above zero, e.g. 1 1/2', field: fieldId.ingredient(ingredient, 'quantity') },
     ])
   })
