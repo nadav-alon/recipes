@@ -47,6 +47,13 @@ describe('PlatformGuard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(OUTDATED_MESSAGE)
   })
 
+  it('tells the user the app is out of date, with no setup guide, when the deploy requires a newer app', async () => {
+    mocks.data = { version: core.PLATFORM_VERSION, minRequiredPlatform: '99.0.0' }
+    render(<PlatformGuard db={db} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/This app is out of date/)
+    expect(screen.queryByRole('button', { name: 'Setup guide' })).toBeNull()
+  })
+
   it('opens the household setup guide in a new tab and leaves the app in place', async () => {
     mocks.data = { version: '0.1.0' }
     const assign = vi.fn()
