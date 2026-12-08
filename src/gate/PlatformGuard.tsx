@@ -7,11 +7,11 @@ import { core } from 'data-platform'
 export const HOUSEHOLD_SETUP_DOC_URL =
   'https://github.com/nadav-alon/data-platform/blob/main/docs/household-setup.md'
 
-/** The Household's deployed platform version, or `undefined` if none is deployed or it does not parse. */
-async function readDeployedPlatformVersion(db: Firestore): Promise<core.Semver | undefined> {
+/** The Household's deployed `meta/platform` doc, or `undefined` if none is deployed or it does not parse. */
+async function readDeployedPlatform(db: Firestore): Promise<core.PlatformMeta | undefined> {
   const snapshot = await getDoc(doc(db, core.PLATFORM_DOC_PATH))
   const result = core.platformMetaSchema.safeParse(snapshot.data())
-  return result.success ? result.data.version : undefined
+  return result.success ? result.data : undefined
 }
 
 /**
@@ -27,7 +27,7 @@ export function PlatformGuard({ db }: { db: Firestore }) {
   useEffect(() => {
     let cancelled = false
     setCheck(null)
-    readDeployedPlatformVersion(db)
+    readDeployedPlatform(db)
       .then((deployed) => {
         if (!cancelled) setCheck(core.checkPlatform(deployed))
       })
