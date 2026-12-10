@@ -314,7 +314,7 @@ function RecipeScreen({ id, recipeStore, itemsPort, cooking = false }: AppProps 
   if (entries === null || items === null) return <RecipeLoading label="Loading the Recipe" />
   const entry = entries.find((e) => e.id === id)
   if (entry === undefined) return <RecipeNotFound />
-  if (cooking) return <CookMode recipeId={id} recipe={entry.recipe} items={items} backHref={recipeHref(id)} />
+  if (cooking) return <CookMode recipeId={id} recipe={entry.recipe} items={items} backHref={recipeHref(id)} onSetWanted={(wanted) => recipeStore.setWanted(id, wanted)} />
   return (
     <RecipeView
       recipeId={id}

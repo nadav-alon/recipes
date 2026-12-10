@@ -17,11 +17,16 @@ function recipe(fields: Partial<recipes.Recipe> = {}): recipes.Recipe {
   }
 }
 
+const onSetWanted = vi.fn(async (_wanted: boolean) => {})
+
 function cook(r = recipe()) {
-  return render(<CookMode recipeId={rid} recipe={r} items={items} backHref="#/" />)
+  return render(<CookMode recipeId={rid} recipe={r} items={items} backHref="#/" onSetWanted={onSetWanted} />)
 }
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  onSetWanted.mockClear()
+})
 
 const stepper = () => screen.getByRole('group', { name: 'Stage' })
 
@@ -85,6 +90,34 @@ describe('CookMode Start over and Done', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(localStorage.length).toBe(0)
     expect(location.hash).toBe('#/')
+  })
+
+  it('Done on a Wanted Recipe un-Wants it', async () => {
+    cook(recipe({ wanted: true }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(onSetWanted).toHaveBeenCalledWith(false)
+    await waitFor(() => expect(location.hash).toBe('#/'))
+  })
+
+  it('Done keeps the ticks, stays and says so when the un-Want write fails', async () => {
+    onSetWanted.mockRejectedValueOnce(new Error('offline'))
+    cook(recipe({ wanted: true }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    location.hash = '#/cook'
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(await screen.findByText('offline')).toBeInTheDocument()
+    expect(location.hash).toBe('#/cook')
+    expect(localStorage.length).toBe(1)
+  })
+
+  it('Done on a Recipe that is not Wanted only clears the ticks', () => {
+    cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(onSetWanted).not.toHaveBeenCalled()
+    expect(localStorage.length).toBe(0)
   })
 
   it('offers Done with nothing ticked', () => {

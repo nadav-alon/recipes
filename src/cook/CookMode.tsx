@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
+import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
@@ -8,7 +9,7 @@ import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
 import { returnTo } from '../routes.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { FlagPill } from '../recipes/FlagPill.tsx'
-import { classifyIngredient, ingredientLabel, isBought, type ItemsById } from '../recipes/makeability.ts'
+import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from '../recipes/makeability.ts'
 import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useWakeLock } from './use-wake-lock.ts'
@@ -23,6 +24,8 @@ export interface CookModeProps {
   items: ItemsById
   /** The Recipe's view: where Back goes when there is no earlier screen of the app, and where Done returns to. */
   backHref: string
+  /** Writes the Recipe Wanted or not Wanted, as the Recipe view does; resolves once the server has it. */
+  onSetWanted: (wanted: boolean) => Promise<void>
 }
 
 /**
@@ -98,7 +101,7 @@ function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; tick
 }
 
 /** Walks a Recipe through Gather, Prep and Cook under a stepper. */
-export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
+export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: CookModeProps) {
   const stages = stagesOf(recipe)
   const mayDim = useWakeLock()
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
@@ -112,6 +115,11 @@ export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
   const clear = () => {
     setTicks(NO_TICKS)
     writeTicks(recipeId, recipe, NO_TICKS)
+  }
+  const [failure, setFailure] = useState<string | null>(null)
+  const finish = () => {
+    clear()
+    returnTo(backHref)
   }
   const next = stages[stages.indexOf(stage) + 1]
   return (
@@ -129,6 +137,7 @@ export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
             Start over
           </Button>
         </TopAppBarActions>
+        {failure !== null && <AlertBanner message={failure} />}
         {mayDim && <p class="cook-wake-note">Your screen may sleep while you cook.</p>}
         <SegmentedButton
           label="Stage"
@@ -144,8 +153,10 @@ export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
           <Button
             variant="filled"
             onClick={() => {
-              clear()
-              returnTo(backHref)
+              // Making the Recipe un-Wants it. Offline the write is refused: say so and stay, ticks kept, so Done can be tried again.
+              if (!isWanted(recipe)) return finish()
+              setFailure(null)
+              onSetWanted(false).then(finish, (error: unknown) => setFailure(error instanceof Error ? error.message : String(error)))
             }}
           >
             Done

@@ -77,7 +77,7 @@ A Recipe with one or two Missing Ingredients, ranked by how few.
 
 **Wanted Recipe**:
 A Recipe marked "want to make". The mark is stored on the Recipe, so the whole Household shares it,
-and it is cleared only by hand: nothing un-marks a Recipe on its own, and saving an edit to the Recipe
+and it is cleared by hand, or by Done in cook mode: nothing else un-marks a Recipe, and saving an edit to the Recipe
 never changes it. Clearing the mark also clears every Ingredient's _bought_ flag, the per-Ingredient tick that
 records it as bought while the Recipe is Wanted.
 _Avoid_: favourite, planned, queued
@@ -86,7 +86,7 @@ _Avoid_: favourite, planned, queued
 
 **Cook mode**:
 The screen that walks one Recipe through its stages while it is being cooked, with the screen held awake
-where the browser allows. It changes nothing in the Recipe or the Catalogue.
+where the browser allows. It changes nothing in the Catalogue, and nothing in the Recipe except that Done un-Wants a Wanted one.
 _Avoid_: cooking view, wizard
 
 **Stage**:
