@@ -1,19 +1,22 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { recipes } from 'data-platform'
 import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
+import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
 import { BackButton } from '../shell/BackButton.tsx'
 import { FlagPill } from '../recipes/FlagPill.tsx'
 import { classifyIngredient, ingredientLabel, isBought, type ItemsById } from '../recipes/makeability.ts'
+import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/RecipeView.tsx'
-
-export type Stage = 'gather' | 'prep' | 'cook'
+import { readTicks, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
 export interface CookModeProps {
+  /** The Recipe's id, which its ticks are kept under. */
+  recipeId: RecipeId
   recipe: recipes.Recipe
   items: ItemsById
   /** Where Back goes when there is no earlier screen of the app. */
@@ -32,7 +35,7 @@ export function stagesOf(recipe: recipes.Recipe): readonly Stage[] {
   return stages
 }
 
-function GatherList({ recipe, items }: { recipe: recipes.Recipe; items: ItemsById }) {
+function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recipe; items: ItemsById; ticked: readonly number[]; onToggle: (index: number) => void }) {
   return (
     <ul>
       {recipe.ingredients.map((ingredient, index) => {
@@ -45,6 +48,7 @@ function GatherList({ recipe, items }: { recipe: recipes.Recipe; items: ItemsByI
             supporting={ingredientDetail(ingredient) || undefined}
             muted={status.kind === 'missing'}
             trailing={flagged === null ? undefined : <FlagPill text={flagged.text} tone={flagged.tone} />}
+            control={<Checkbox checked={ticked.includes(index)} onChange={() => onToggle(index)} />}
           />
         )
       })}
@@ -52,19 +56,39 @@ function GatherList({ recipe, items }: { recipe: recipes.Recipe; items: ItemsByI
   )
 }
 
-function StepsList({ steps }: { steps: readonly string[] }) {
+/** A checklist of a stage's steps; the first unticked one is highlighted and scrolled to. */
+function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; ticked: readonly number[]; onToggle: (index: number) => void }) {
+  const current = steps.findIndex((_, index) => !ticked.includes(index))
+  const currentRef = useRef<HTMLLIElement | null>(null)
+  useEffect(() => {
+    currentRef.current?.scrollIntoView?.({ block: 'center' })
+  }, [current])
   return (
-    <ol class="step-list">
+    <ul class="cook-steps">
       {steps.map((step, index) => (
-        <li key={index}>{step}</li>
+        <li
+          key={index}
+          class={index === current ? 'cook-step cook-step--current' : 'cook-step'}
+          aria-current={index === current ? 'step' : undefined}
+          ref={index === current ? currentRef : undefined}
+        >
+          <Checkbox label={step} checked={ticked.includes(index)} onChange={() => onToggle(index)} />
+        </li>
       ))}
-    </ol>
+    </ul>
   )
 }
 
 /** Walks a Recipe through Gather, Prep and Cook under a stepper. */
-export function CookMode({ recipe, items, backHref }: CookModeProps) {
+export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
   const stages = stagesOf(recipe)
+  const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
+  const toggle = (stage: Stage, index: number) => {
+    const ticked = ticks[stage].includes(index) ? ticks[stage].filter((i) => i !== index) : [...ticks[stage], index]
+    const next = { ...ticks, [stage]: ticked }
+    setTicks(next)
+    writeTicks(recipeId, recipe, next)
+  }
   const [stage, setStage] = useState<Stage>(stages[0]!)
   const next = stages[stages.indexOf(stage) + 1]
   return (
@@ -78,9 +102,9 @@ export function CookMode({ recipe, items, backHref }: CookModeProps) {
           onChange={setStage}
           options={stages.map((value) => ({ value, label: STAGE_LABEL[value] }))}
         />
-        {stage === 'gather' && <GatherList recipe={recipe} items={items} />}
-        {stage === 'prep' && <StepsList steps={recipe.prepSteps} />}
-        {stage === 'cook' && <StepsList steps={recipe.steps} />}
+        {stage === 'gather' && <GatherList recipe={recipe} items={items} ticked={ticks.gather} onToggle={(i) => toggle('gather', i)} />}
+        {stage === 'prep' && <StepsList steps={recipe.prepSteps} ticked={ticks.prep} onToggle={(i) => toggle('prep', i)} />}
+        {stage === 'cook' && <StepsList steps={recipe.steps} ticked={ticks.cook} onToggle={(i) => toggle('cook', i)} />}
         {next !== undefined && (
           <Button variant="filled" onClick={() => setStage(next)}>
             Next
