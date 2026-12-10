@@ -81,3 +81,21 @@ and it is cleared only by hand: nothing un-marks a Recipe on its own, and saving
 never changes it. Clearing the mark also clears every Ingredient's _bought_ flag, the per-Ingredient tick that
 records it as bought while the Recipe is Wanted.
 _Avoid_: favourite, planned, queued
+
+### Cooking
+
+**Cook mode**:
+The screen that walks one Recipe through its stages while it is being cooked, with the screen held awake
+where the browser allows. It changes nothing in the Recipe or the Catalogue.
+_Avoid_: cooking view, wizard
+
+**Stage**:
+One of cook mode's three parts, in order: Gather (the Ingredients), Prep (the Prep Steps) and Cook (the
+Steps). A Recipe with no Ingredients or no Prep Steps skips that stage.
+_Avoid_: phase, page
+
+**Tick**:
+A mark that an Ingredient or step has been done in cook mode. Ticks belong to this phone alone, not the
+Household, and are forgotten when the Recipe's Ingredients or steps are edited, or on Start over or Done.
+Not the Bought flag, which is the Household's and lives on the Recipe.
+_Avoid_: check, done (for the mark)

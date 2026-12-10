@@ -13,6 +13,7 @@ export type Route =
   | { readonly screen: 'new-recipe' }
   | { readonly screen: 'recipe'; readonly id: RecipeId }
   | { readonly screen: 'edit-recipe'; readonly id: RecipeId }
+  | { readonly screen: 'cook'; readonly id: RecipeId }
   /**
    * Where the Catalogue sends the user back to after adding an Item for one of a Recipe's Ingredients: the
    * Ingredient is the line at `ingredientIndex` (from 0) that was called `name` when the Item was asked for.
@@ -30,6 +31,9 @@ export const recipeHref = (id: RecipeId) => `#/recipes/${encodeURIComponent(id)}
 
 /** Where a Recipe's editor lives. */
 export const editRecipeHref = (id: RecipeId) => `${recipeHref(id)}/edit`
+
+/** Where a Recipe's cook mode lives. */
+export const cookRecipeHref = (id: RecipeId) => `${recipeHref(id)}/cook`
 
 /** Where the Catalogue returns to for the Ingredient called `name` at `ingredientIndex` (from 0) of a Recipe. */
 export const catalogueReturnHref = (id: RecipeId, ingredientIndex: number, name: string) =>
@@ -58,10 +62,10 @@ export function parseRoute(hash: string): Route {
   }
   if (position !== undefined) return { screen: 'home' }
   if (action === undefined && id === 'new') return { screen: 'new-recipe' }
-  if (action !== undefined && action !== 'edit') return { screen: 'home' }
+  if (action !== undefined && action !== 'edit' && action !== 'cook') return { screen: 'home' }
   const recipeId = decodeId(id)
   if (recipeId === undefined) return { screen: 'home' }
-  return { screen: action === undefined ? 'recipe' : 'edit-recipe', id: recipeId }
+  return { screen: action === undefined ? 'recipe' : action === 'edit' ? 'edit-recipe' : 'cook', id: recipeId }
 }
 
 function decodeText(encoded: string): string | undefined {

@@ -12,9 +12,10 @@ import { useRecipeEntries } from './recipes/use-recipe-entries.ts'
 import { BackButton } from './shell/BackButton.tsx'
 import { RecipeEditor, type RecipeEditorProps } from './editor/RecipeEditor.tsx'
 import { HomeScreen } from './home/HomeScreen.tsx'
+import { CookMode } from './cook/CookMode.tsx'
 import { RecipeView } from './recipes/RecipeView.tsx'
 import { IngredientNotLinkableError, type Recipe, type RecipeEntry, type RecipeId, type RecipeStore } from './recipes/recipe-store.ts'
-import { editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, navigate, navigateInPlace, recipeHref, replaceRoutes, returnTo, useRoute } from './routes.ts'
+import { cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, navigate, navigateInPlace, recipeHref, replaceRoutes, returnTo, useRoute } from './routes.ts'
 
 export interface AppProps {
   recipeStore: RecipeStore
@@ -58,6 +59,8 @@ export function App({ recipeStore, itemsPort }: AppProps) {
         return <HomeScreen recipeStore={recipeStore} itemsPort={itemsPort} />
       case 'recipe':
         return <RecipeScreen key={route.id} id={route.id} recipeStore={recipeStore} itemsPort={itemsPort} />
+      case 'cook':
+        return <RecipeScreen key={route.id} id={route.id} recipeStore={recipeStore} itemsPort={itemsPort} cooking />
       case 'edit-recipe': {
         const id = route.id
         const target: SaveTarget = { kind: 'edit', id }
@@ -302,7 +305,8 @@ function CatalogueReturnScreen({
   return null
 }
 
-function RecipeScreen({ id, recipeStore, itemsPort }: AppProps & { id: RecipeId }) {
+/** A Recipe's view, or its cook mode when `cooking`. */
+function RecipeScreen({ id, recipeStore, itemsPort, cooking = false }: AppProps & { id: RecipeId; cooking?: boolean }) {
   const { entries, failed, fail, retry, attempt } = useRecipeEntries(recipeStore)
   const items = useItemsById(itemsPort, fail, attempt)
 
@@ -310,6 +314,7 @@ function RecipeScreen({ id, recipeStore, itemsPort }: AppProps & { id: RecipeId 
   if (entries === null || items === null) return <RecipeLoading label="Loading the Recipe" />
   const entry = entries.find((e) => e.id === id)
   if (entry === undefined) return <RecipeNotFound />
+  if (cooking) return <CookMode recipeId={id} recipe={entry.recipe} items={items} backHref={recipeHref(id)} />
   return (
     <RecipeView
       recipeId={id}
@@ -317,6 +322,7 @@ function RecipeScreen({ id, recipeStore, itemsPort }: AppProps & { id: RecipeId 
       items={items}
       itemsPort={itemsPort}
       editHref={editRecipeHref(id)}
+      cookHref={cookRecipeHref(id)}
       onSetWanted={(wanted) => recipeStore.setWanted(id, wanted)}
     />
   )

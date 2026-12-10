@@ -369,3 +369,26 @@ main.screen.sign-in {
 .wanted-offline-note {
   color: var(--md-sys-color-on-surface-variant);
 }
+
+/* Cook mode's step checklist: the first unticked step stands out from the rest. */
+.cook-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cook-step {
+  padding: var(--md-sys-spacing-2);
+  border-radius: var(--md-sys-shape-corner-medium);
+  white-space: pre-line;
+}
+
+.cook-step--current {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.cook-wake-note {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
