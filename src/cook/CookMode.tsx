@@ -8,7 +8,7 @@ import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
 import { returnTo } from '../routes.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { FlagPill } from '../recipes/FlagPill.tsx'
-import { classifyIngredient, ingredientLabel, isBought, type ItemsById } from '../recipes/makeability.ts'
+import { classifyIngredient, ingredientLabel, isBought, isWanted, type ItemsById } from '../recipes/makeability.ts'
 import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useWakeLock } from './use-wake-lock.ts'
@@ -23,6 +23,8 @@ export interface CookModeProps {
   items: ItemsById
   /** The Recipe's view: where Back goes when there is no earlier screen of the app, and where Done returns to. */
   backHref: string
+  /** Writes the Recipe Wanted or not Wanted, as the Recipe view does; resolves once the server has it. */
+  onSetWanted: (wanted: boolean) => Promise<void>
 }
 
 /**
@@ -98,7 +100,7 @@ function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; tick
 }
 
 /** Walks a Recipe through Gather, Prep and Cook under a stepper. */
-export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
+export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: CookModeProps) {
   const stages = stagesOf(recipe)
   const mayDim = useWakeLock()
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
@@ -145,6 +147,8 @@ export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
             variant="filled"
             onClick={() => {
               clear()
+              // Making the Recipe un-Wants it. Offline the write is refused and the Recipe stays Wanted.
+              if (isWanted(recipe)) onSetWanted(false).catch(() => {})
               returnTo(backHref)
             }}
           >
