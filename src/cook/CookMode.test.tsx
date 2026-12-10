@@ -92,12 +92,24 @@ describe('CookMode Start over and Done', () => {
     expect(location.hash).toBe('#/')
   })
 
-  it('Done on a Wanted Recipe un-Wants it', () => {
+  it('Done on a Wanted Recipe un-Wants it', async () => {
     cook(recipe({ wanted: true }))
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(onSetWanted).toHaveBeenCalledWith(false)
-    expect(location.hash).toBe('#/')
+    await waitFor(() => expect(location.hash).toBe('#/'))
+  })
+
+  it('Done keeps the ticks, stays and says so when the un-Want write fails', async () => {
+    onSetWanted.mockRejectedValueOnce(new Error('offline'))
+    cook(recipe({ wanted: true }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    location.hash = '#/cook'
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(await screen.findByText('offline')).toBeInTheDocument()
+    expect(location.hash).toBe('#/cook')
+    expect(localStorage.length).toBe(1)
   })
 
   it('Done on a Recipe that is not Wanted only clears the ticks', () => {

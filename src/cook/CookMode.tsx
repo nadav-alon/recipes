@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { recipes } from 'data-platform'
 import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
+import { AlertBanner } from 'household-ui/ui/AlertBanner.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
@@ -115,6 +116,11 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
     setTicks(NO_TICKS)
     writeTicks(recipeId, recipe, NO_TICKS)
   }
+  const [failure, setFailure] = useState<string | null>(null)
+  const finish = () => {
+    clear()
+    returnTo(backHref)
+  }
   const next = stages[stages.indexOf(stage) + 1]
   return (
     <TopAppBar title={recipe.title}>
@@ -131,6 +137,7 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
             Start over
           </Button>
         </TopAppBarActions>
+        {failure !== null && <AlertBanner message={failure} />}
         {mayDim && <p class="cook-wake-note">Your screen may sleep while you cook.</p>}
         <SegmentedButton
           label="Stage"
@@ -146,10 +153,10 @@ export function CookMode({ recipeId, recipe, items, backHref, onSetWanted }: Coo
           <Button
             variant="filled"
             onClick={() => {
-              clear()
-              // Making the Recipe un-Wants it. Offline the write is refused and the Recipe stays Wanted.
-              if (isWanted(recipe)) onSetWanted(false).catch(() => {})
-              returnTo(backHref)
+              // Making the Recipe un-Wants it. Offline the write is refused: say so and stay, ticks kept, so Done can be tried again.
+              if (!isWanted(recipe)) return finish()
+              setFailure(null)
+              onSetWanted(false).then(finish, (error: unknown) => setFailure(error instanceof Error ? error.message : String(error)))
             }}
           >
             Done
