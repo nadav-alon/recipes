@@ -10,7 +10,7 @@ import { BackButton } from '../shell/BackButton.tsx'
 import { FlagPill } from '../recipes/FlagPill.tsx'
 import { classifyIngredient, ingredientLabel, isBought, type ItemsById } from '../recipes/makeability.ts'
 import type { RecipeId } from '../recipes/recipe-store.ts'
-import { flag, ingredientDetail } from '../recipes/RecipeView.tsx'
+import { flag, ingredientDetail } from '../recipes/ingredient-text.ts'
 import { useWakeLock } from './use-wake-lock.ts'
 import { NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
