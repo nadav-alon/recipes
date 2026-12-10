@@ -10,6 +10,7 @@ import { fakeConnectivity } from '../connectivity/fake-connectivity.ts'
 import { fakeItemsPort,type FakeItemsPort } from '../items/fake-items-port.ts'
 import type { WatchedItem } from '../items/items-port.ts'
 import { addToCatalogueHref } from '../routes.ts'
+import { writeTicks } from '../cook/cook-ticks.ts'
 import { RecipeView } from './RecipeView.tsx'
 import type { ItemsById } from './makeability.ts'
 import { expectAlertBanner } from '../test/alert-banner.ts'
@@ -299,6 +300,26 @@ describe('RecipeView sections', () => {
     render(<RecipeView recipeId={rid} recipe={recipe()} items={items} itemsPort={fakeItemsPort([])} editHref="#/recipes/r1/edit" cookHref="#/cook" onSetWanted={noop} />)
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Edit' }))
     expect(location.hash).toBe('#/recipes/r1/edit')
+  })
+})
+
+describe('RecipeView cook button', () => {
+  afterEach(() => localStorage.clear())
+  const cooking = recipe({ ingredients: [{ name: 'Flour' }], steps: ['Whisk'] })
+
+  it('reads Cook until ticks are saved for the Recipe, then Resume cooking', () => {
+    const { unmount } = render(<RecipeView recipeId={rid} recipe={cooking} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByRole('button', { name: 'Cook' })).toBeInTheDocument()
+    unmount()
+    writeTicks(rid, cooking, { gather: [0], prep: [], cook: [] })
+    render(<RecipeView recipeId={rid} recipe={cooking} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByRole('button', { name: 'Resume cooking' })).toBeInTheDocument()
+  })
+
+  it('reads Cook again once the Recipe has been edited', () => {
+    writeTicks(rid, cooking, { gather: [0], prep: [], cook: [] })
+    render(<RecipeView recipeId={rid} recipe={{ ...cooking, steps: ['Whisk well'] }} items={items} itemsPort={fakeItemsPort([])} {...defaults} />)
+    expect(screen.getByRole('button', { name: 'Cook' })).toBeInTheDocument()
   })
 })
 

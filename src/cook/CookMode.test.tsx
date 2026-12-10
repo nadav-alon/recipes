@@ -78,6 +78,15 @@ describe('CookMode ticks', () => {
     expect(screen.getByRole('checkbox', { name: 'Whisk' })).not.toBeChecked()
   })
 
+  it('opens at the first unticked item when ticks were saved', () => {
+    const first = cook()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    first.unmount()
+    cook()
+    expect(within(stepper()).getByRole('button', { name: 'Prep', pressed: true })).toBeInTheDocument()
+  })
+
   it('highlights the first unticked step', () => {
     cook()
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))

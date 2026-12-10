@@ -10,7 +10,7 @@ import { FlagPill } from '../recipes/FlagPill.tsx'
 import { classifyIngredient, ingredientLabel, isBought, type ItemsById } from '../recipes/makeability.ts'
 import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/RecipeView.tsx'
-import { readTicks, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -83,13 +83,13 @@ function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; tick
 export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
   const stages = stagesOf(recipe)
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
-  const toggle = (stage: Stage, index: number) => {
-    const ticked = ticks[stage].includes(index) ? ticks[stage].filter((i) => i !== index) : [...ticks[stage], index]
-    const next = { ...ticks, [stage]: ticked }
+  const [stage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
+  const toggle = (which: Stage, index: number) => {
+    const ticked = ticks[which].includes(index) ? ticks[which].filter((i) => i !== index) : [...ticks[which], index]
+    const next = { ...ticks, [which]: ticked }
     setTicks(next)
     writeTicks(recipeId, recipe, next)
   }
-  const [stage, setStage] = useState<Stage>(stages[0]!)
   const next = stages[stages.indexOf(stage) + 1]
   return (
     <TopAppBar title={recipe.title}>

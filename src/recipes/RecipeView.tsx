@@ -15,6 +15,7 @@ import { BackButton } from '../shell/BackButton.tsx'
 import { CatalogueHandOff } from '../shell/CatalogueHandOff.tsx'
 import { HOME_HREF, addToCatalogueHref, navigate } from '../routes.ts'
 import { FlagPill, OUT_TEXT, RUNNING_LOW_TEXT, type FlagTone } from './FlagPill.tsx'
+import { hasTicks, readTicks } from '../cook/cook-ticks.ts'
 import type { RecipeId } from './recipe-store.ts'
 import { classifyIngredient, ingredientLabel, isBought, isWanted, type IngredientStatus, type ItemsById, type MissingReason } from './makeability.ts'
 
@@ -323,6 +324,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
   const articleRef = useRef<HTMLElement | null>(null)
   const titleClamped = useBarTitleClamped(articleRef, recipe.title)
 
+  const resuming = hasTicks(readTicks(recipeId, recipe))
   const host = recipe.sourceUrl === undefined ? undefined : sourceHost(recipe.sourceUrl)
 
   return (
@@ -341,7 +343,7 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookH
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
         <Button variant="filled" onClick={() => navigate(cookHref)}>
-          Cook
+          {resuming ? 'Resume cooking' : 'Cook'}
         </Button>
         <Switch
           label="Want to make"
