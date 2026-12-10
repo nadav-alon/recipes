@@ -12,15 +12,21 @@ export function useWakeLock(): boolean {
     if (wakeLock === undefined) return
     let sentinel: WakeLockSentinel | undefined
     let closed = false
+    let requesting = false
     const acquire = () => {
-      if (closed || sentinel !== undefined && !sentinel.released) return
+      if (closed || requesting || (sentinel !== undefined && !sentinel.released)) return
+      requesting = true
       wakeLock.request('screen').then(
         (acquired) => {
+          requesting = false
           if (closed) return void acquired.release()
           sentinel = acquired
           setUnavailable(false)
         },
-        () => setUnavailable(true),
+        () => {
+          requesting = false
+          setUnavailable(true)
+        },
       )
     }
     const onVisible = () => {

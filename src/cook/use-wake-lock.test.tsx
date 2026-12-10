@@ -51,6 +51,14 @@ describe('useWakeLock', () => {
     await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
   })
 
+  it('does not request again while the first request is still pending', async () => {
+    const request = vi.fn(() => new Promise<never>(() => {}))
+    installWakeLock(request)
+    render(<Probe />)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
   it('says the screen may sleep when the browser has no wake lock, or refuses it', async () => {
     const { unmount } = render(<Probe />)
     expect(screen.getByText('may sleep')).toBeInTheDocument()
