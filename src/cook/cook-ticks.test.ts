@@ -19,6 +19,12 @@ describe('cook ticks', () => {
     expect(readTicks(id, { ...recipe, steps: ['Whisk', 'Flip'] })).toEqual(NO_TICKS)
   })
 
+  it('does not bring ticks back when an edit is edited back', () => {
+    writeTicks(id, recipe, { gather: [0], prep: [], cook: [] })
+    readTicks(id, { ...recipe, steps: ['Whisk', 'Flip'] })
+    expect(readTicks(id, recipe)).toEqual(NO_TICKS)
+  })
+
   it('keeps its ticks when an Ingredient is only linked to an Item', () => {
     writeTicks(id, recipe, { gather: [0], prep: [], cook: [] })
     const linked = { ...recipe, ingredients: [{ ...recipe.ingredients[0]!, itemId: 'flour' as never }, recipe.ingredients[1]!] }

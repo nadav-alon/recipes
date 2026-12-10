@@ -28,13 +28,18 @@ function isPositions(value: unknown): value is number[] {
   return Array.isArray(value) && value.every((entry) => Number.isInteger(entry) && entry >= 0)
 }
 
-/** The Recipe's saved ticks; none when nothing is saved, the Recipe was edited since, or the saved value is unreadable. */
+/** The Recipe's saved ticks; none when nothing is saved, the Recipe was edited since (its saved ticks are dropped), or the saved value is unreadable. */
 export function readTicks(id: RecipeId, recipe: recipes.Recipe): Ticks {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey(id)) ?? 'null')
     if (typeof saved !== 'object' || saved === null) return NO_TICKS
     const { fingerprint: savedFor, ticks } = saved as { fingerprint?: unknown; ticks?: Partial<Record<Stage, unknown>> }
-    if (savedFor !== fingerprint(recipe) || ticks === undefined) return NO_TICKS
+    if (savedFor !== fingerprint(recipe)) {
+      // An edit made them meaningless; editing the words back must not bring them back.
+      localStorage.removeItem(storageKey(id))
+      return NO_TICKS
+    }
+    if (ticks === undefined) return NO_TICKS
     const { gather, prep, cook } = ticks
     return isPositions(gather) && isPositions(prep) && isPositions(cook) ? { gather, prep, cook } : NO_TICKS
   } catch {
