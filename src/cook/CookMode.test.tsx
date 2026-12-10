@@ -61,6 +61,39 @@ describe('CookMode stages', () => {
   })
 })
 
+describe('CookMode Start over and Done', () => {
+  const tickSomething = () => {
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Whisk' }))
+  }
+
+  it('Start over clears the ticks and goes back to Gather', () => {
+    cook()
+    tickSomething()
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(within(stepper()).getByRole('button', { name: 'Gather', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /Flour/ })).not.toBeChecked()
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('offers Done at the bottom of the Cook stage only, and Done clears the ticks and returns to the Recipe', () => {
+    cook()
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+    tickSomething()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(localStorage.length).toBe(0)
+    expect(location.hash).toBe('#/')
+  })
+
+  it('offers Done with nothing ticked', () => {
+    cook()
+    fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+  })
+})
+
 describe('CookMode ticks', () => {
   it('ticks Ingredients and steps, and keeps them across closing and reopening', () => {
     const first = cook()

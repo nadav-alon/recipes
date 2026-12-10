@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { recipes } from 'data-platform'
-import { TopAppBar } from 'household-ui/shell/TopAppBar.tsx'
+import { TopAppBar, TopAppBarActions } from 'household-ui/shell/TopAppBar.tsx'
 import { Button } from 'household-ui/ui/Button.tsx'
 import { Checkbox } from 'household-ui/ui/Checkbox.tsx'
 import { ListRow } from 'household-ui/ui/ListRow.tsx'
 import { SegmentedButton } from 'household-ui/ui/SegmentedButton.tsx'
+import { returnTo } from '../routes.ts'
 import { BackButton } from '../shell/BackButton.tsx'
 import { FlagPill } from '../recipes/FlagPill.tsx'
 import { classifyIngredient, ingredientLabel, isBought, type ItemsById } from '../recipes/makeability.ts'
 import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/RecipeView.tsx'
-import { readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
+import { NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
 
@@ -19,7 +20,7 @@ export interface CookModeProps {
   recipeId: RecipeId
   recipe: recipes.Recipe
   items: ItemsById
-  /** Where Back goes when there is no earlier screen of the app. */
+  /** The Recipe's view: where Back goes when there is no earlier screen of the app, and where Done returns to. */
   backHref: string
 }
 
@@ -90,11 +91,26 @@ export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
     setTicks(next)
     writeTicks(recipeId, recipe, next)
   }
+  const clear = () => {
+    setTicks(NO_TICKS)
+    writeTicks(recipeId, recipe, NO_TICKS)
+  }
   const next = stages[stages.indexOf(stage) + 1]
   return (
     <TopAppBar title={recipe.title}>
       <main class="screen cook-mode">
         <BackButton fallback={backHref} />
+        <TopAppBarActions>
+          <Button
+            variant="text"
+            onClick={() => {
+              clear()
+              setStage(stages[0]!)
+            }}
+          >
+            Start over
+          </Button>
+        </TopAppBarActions>
         <SegmentedButton
           label="Stage"
           fill
@@ -105,6 +121,17 @@ export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
         {stage === 'gather' && <GatherList recipe={recipe} items={items} ticked={ticks.gather} onToggle={(i) => toggle('gather', i)} />}
         {stage === 'prep' && <StepsList steps={recipe.prepSteps} ticked={ticks.prep} onToggle={(i) => toggle('prep', i)} />}
         {stage === 'cook' && <StepsList steps={recipe.steps} ticked={ticks.cook} onToggle={(i) => toggle('cook', i)} />}
+        {stage === 'cook' && (
+          <Button
+            variant="filled"
+            onClick={() => {
+              clear()
+              returnTo(backHref)
+            }}
+          >
+            Done
+          </Button>
+        )}
         {next !== undefined && (
           <Button variant="filled" onClick={() => setStage(next)}>
             Next
