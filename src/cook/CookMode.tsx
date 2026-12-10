@@ -11,6 +11,7 @@ import { FlagPill } from '../recipes/FlagPill.tsx'
 import { classifyIngredient, ingredientLabel, isBought, type ItemsById } from '../recipes/makeability.ts'
 import type { RecipeId } from '../recipes/recipe-store.ts'
 import { flag, ingredientDetail } from '../recipes/RecipeView.tsx'
+import { useWakeLock } from './use-wake-lock.ts'
 import { NO_TICKS, readTicks, resumeStage, writeTicks, type Stage, type Ticks } from './cook-ticks.ts'
 
 const STAGE_LABEL: Record<Stage, string> = { gather: 'Gather', prep: 'Prep', cook: 'Cook' }
@@ -83,6 +84,7 @@ function StepsList({ steps, ticked, onToggle }: { steps: readonly string[]; tick
 /** Walks a Recipe through Gather, Prep and Cook under a stepper. */
 export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
   const stages = stagesOf(recipe)
+  const mayDim = useWakeLock()
   const [ticks, setTicks] = useState<Ticks>(() => readTicks(recipeId, recipe))
   const [stage, setStage] = useState<Stage>(() => resumeStage(recipe, stages, ticks))
   const toggle = (which: Stage, index: number) => {
@@ -111,6 +113,7 @@ export function CookMode({ recipeId, recipe, items, backHref }: CookModeProps) {
             Start over
           </Button>
         </TopAppBarActions>
+        {mayDim && <p class="cook-wake-note">Your screen may sleep while you cook.</p>}
         <SegmentedButton
           label="Stage"
           fill

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/preact'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recipes, type core } from 'data-platform'
 import type { ItemsById } from '../recipes/makeability.ts'
 import { CookMode } from './CookMode.tsx'
@@ -91,6 +91,29 @@ describe('CookMode Start over and Done', () => {
     cook()
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Cook' }))
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+  })
+})
+
+describe('CookMode screen wake lock', () => {
+  afterEach(() => {
+    delete (navigator as { wakeLock?: unknown }).wakeLock
+  })
+
+  it('requests the wake lock while open, releases it on close, and shows no note', async () => {
+    const release = vi.fn(async () => {})
+    const request = vi.fn(async (_type: string) => ({ released: false, release }))
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
+    const { unmount } = cook()
+    await waitFor(() => expect(request).toHaveBeenCalledWith('screen'))
+    expect(screen.queryByText(/screen may sleep/)).toBeNull()
+    unmount()
+    expect(release).toHaveBeenCalled()
+  })
+
+  it('still works, with a note, where the browser has no wake lock', () => {
+    cook()
+    expect(screen.getByText('Your screen may sleep while you cook.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument()
   })
 })
 
