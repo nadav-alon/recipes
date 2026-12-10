@@ -165,6 +165,21 @@ describe('CookMode ticks', () => {
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
   })
 
+  it('highlights and scrolls to the first unticked Ingredient in Gather', () => {
+    const scrolled: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.textContent ?? '')
+    }
+    const first = cook()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))
+    first.unmount()
+    scrolled.length = 0
+    cook()
+    expect(document.querySelector('[aria-current="step"]')).toHaveTextContent('Eggs')
+    expect(scrolled.at(-1)).toContain('Eggs')
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
   it('forgets ticks when the Recipe was edited', () => {
     const first = cook()
     fireEvent.click(screen.getByRole('checkbox', { name: /Flour/ }))

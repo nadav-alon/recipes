@@ -38,8 +38,24 @@ export function stagesOf(recipe: recipes.Recipe): readonly Stage[] {
 }
 
 function GatherList({ recipe, items, ticked, onToggle }: { recipe: recipes.Recipe; items: ItemsById; ticked: readonly number[]; onToggle: (index: number) => void }) {
+  const current = recipe.ingredients.findIndex((_, index) => !ticked.includes(index))
+  const listRef = useRef<HTMLUListElement | null>(null)
+  const scrolledTo = useRef<number | undefined>(undefined)
+  // ListRow takes no class or ref, so the current row is marked on its <li> after each render.
+  useEffect(() => {
+    const rows = listRef.current?.querySelectorAll(':scope > li') ?? []
+    rows.forEach((row, index) => {
+      row.classList.toggle('cook-step--current', index === current)
+      if (index === current) row.setAttribute('aria-current', 'step')
+      else row.removeAttribute('aria-current')
+    })
+    if (scrolledTo.current !== current) {
+      scrolledTo.current = current
+      rows[current]?.scrollIntoView?.({ block: 'center' })
+    }
+  })
   return (
-    <ul>
+    <ul ref={listRef}>
       {recipe.ingredients.map((ingredient, index) => {
         const status = classifyIngredient(ingredient, items, isBought(recipe, ingredient.name))
         const flagged = flag(status)
