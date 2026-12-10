@@ -6,7 +6,7 @@ import { App } from './App.tsx'
 import { fakeItemsPort } from './items/fake-items-port.ts'
 import { fakeRecipeStore } from './recipes/fake-recipe-store.ts'
 import { IngredientNotLinkableError, type Recipe, type RecipeEntry } from './recipes/recipe-store.ts'
-import { catalogueReturnHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, recipeHref } from './routes.ts'
+import { catalogueReturnHref, cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, recipeHref } from './routes.ts'
 import { ConnectivityProvider } from './connectivity/connectivity.tsx'
 import { fakeConnectivity } from './connectivity/fake-connectivity.ts'
 import { expectAlertBanner } from './test/alert-banner.ts'
@@ -39,6 +39,15 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Omelette' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(location.hash).toBe(editRecipeHref(r1))
+  })
+
+  it('opens cook mode on Gather from the Cook button on the Recipe view', async () => {
+    location.hash = recipeHref(r1)
+    const withEggs = fakeRecipeStore([{ id: r1, recipe: { title: 'Omelette', ingredients: [{ name: 'Eggs' }], prepSteps: [], steps: ['Whisk'] } }])
+    render(<App recipeStore={withEggs} itemsPort={fakeItemsPort([])} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cook' }))
+    expect(location.hash).toBe(cookRecipeHref(r1))
+    expect(screen.getByRole('button', { name: 'Gather', pressed: true })).toBeInTheDocument()
   })
 
   it('switches "Want to make" on and off for a Recipe through the store, live', async () => {

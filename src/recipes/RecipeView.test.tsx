@@ -18,7 +18,7 @@ const id = (value: string) => value as core.ItemId
 const rid = recipes.recipeId('r1')
 const noop = async () => {}
 /** The props every render needs but most tests do not exercise. */
-const defaults = { editHref: '#/edit', onSetWanted: noop }
+const defaults = { editHref: '#/edit', cookHref: '#/cook', onSetWanted: noop }
 
 const items: ItemsById = new Map([
   [id('flour'), { name: 'flour', state: 'enough' }],
@@ -296,7 +296,7 @@ describe('RecipeView sections', () => {
   })
 
   it('opens the editor from an Edit button in the top app bar', () => {
-    render(<RecipeView recipeId={rid} recipe={recipe()} items={items} itemsPort={fakeItemsPort([])} editHref="#/recipes/r1/edit" onSetWanted={noop} />)
+    render(<RecipeView recipeId={rid} recipe={recipe()} items={items} itemsPort={fakeItemsPort([])} editHref="#/recipes/r1/edit" cookHref="#/cook" onSetWanted={noop} />)
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Edit' }))
     expect(location.hash).toBe('#/recipes/r1/edit')
   })

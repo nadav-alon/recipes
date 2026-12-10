@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { recipes } from 'data-platform'
-import { catalogueReturnHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, parseRoute, recipeHref } from './routes.ts'
+import { catalogueReturnHref, cookRecipeHref, editRecipeHref, HOME_HREF, NEW_RECIPE_HREF, parseRoute, recipeHref } from './routes.ts'
 
 const asRecipeId = recipes.recipeId
 
@@ -10,6 +10,7 @@ describe('routes', () => {
     expect(parseRoute(NEW_RECIPE_HREF)).toEqual({ screen: 'new-recipe' })
     expect(parseRoute(recipeHref(asRecipeId('r1')))).toEqual({ screen: 'recipe', id: asRecipeId('r1') })
     expect(parseRoute(editRecipeHref(asRecipeId('r1')))).toEqual({ screen: 'edit-recipe', id: asRecipeId('r1') })
+    expect(parseRoute(cookRecipeHref(asRecipeId('r1')))).toEqual({ screen: 'cook', id: asRecipeId('r1') })
   })
 
   it('reads the return URL from the Catalogue back as a Recipe and an Ingredient position and name', () => {

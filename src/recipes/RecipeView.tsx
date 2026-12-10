@@ -27,6 +27,8 @@ export interface RecipeViewProps {
   itemsPort: ItemsPort
   /** Where the link to the Recipe's editor points. */
   editHref: string
+  /** Where the Cook button opens cook mode. */
+  cookHref: string
   /** Writes the Recipe Wanted or not Wanted; resolves once the server has it; rejects offline. */
   onSetWanted: (wanted: boolean) => Promise<void>
 }
@@ -82,13 +84,13 @@ const MISSING_REASON: Record<MissingReason, string> = {
 }
 
 /** An Ingredient's flag: its words (for someone cooking) and its tone. */
-interface Flag {
+export interface Flag {
   text: string
   tone: FlagTone
 }
 
 /** An Ingredient's flag; null when there is nothing to flag. */
-function flag(status: IngredientStatus): Flag | null {
+export function flag(status: IngredientStatus): Flag | null {
   switch (status.kind) {
     case 'missing':
       return { text: MISSING_REASON[status.reason], tone: 'missing' }
@@ -161,6 +163,12 @@ function StepList({ steps }: { steps: readonly string[] }) {
   )
 }
 
+/** An Ingredient's quantity, unit and prep note as one line; empty when it has none. */
+export function ingredientDetail(ingredient: recipes.Ingredient): string {
+  const amount = joinParts([quantityText(ingredient.quantity), unitText(ingredient.unit, ingredient.quantity)], ' ')
+  return joinParts([amount, ingredient.prepNote], ', ')
+}
+
 function IngredientLine({
   ingredient,
   catalogueHref,
@@ -184,8 +192,7 @@ function IngredientLine({
   const status = classifyIngredient(ingredient, items, bought)
   const flagged = flag(status)
   const item = ingredient.itemId === undefined ? undefined : items.get(ingredient.itemId)
-  const amount = joinParts([quantityText(ingredient.quantity), unitText(ingredient.unit, ingredient.quantity)], ' ')
-  const detail = joinParts([amount, ingredient.prepNote], ', ')
+  const detail = ingredientDetail(ingredient)
   const name = ingredient.name.trim()
   const itemId = ingredient.itemId
   const itemAction = (label: string, text: string, onClick: () => void) => (
@@ -248,7 +255,7 @@ function useBarTitleClamped(articleRef: RefObject<HTMLElement>, title: string): 
   return clamped
 }
 
-export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSetWanted }: RecipeViewProps) {
+export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, cookHref, onSetWanted }: RecipeViewProps) {
   const [inFlight, setInFlight] = useState<ReadonlySet<core.ItemId>>(new Set())
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -333,6 +340,9 @@ export function RecipeView({ recipeId, recipe, items, itemsPort, editHref, onSet
           </Button>
         </TopAppBarActions>
         {failure !== null && <AlertBanner message={failure} />}
+        <Button variant="filled" onClick={() => navigate(cookHref)}>
+          Cook
+        </Button>
         <Switch
           label="Want to make"
           checked={isWanted(recipe)}
